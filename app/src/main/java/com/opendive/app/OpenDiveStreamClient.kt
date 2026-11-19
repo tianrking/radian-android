@@ -308,26 +308,32 @@ class OpenDiveStreamClient(
         return null
     }
 
-    fun queryAiModels(onResult: (List<String>, String?) -> Unit) {
+    internal fun queryCapabilities(onResult: (DeviceCapabilities?, Boolean) -> Unit) {
+        Thread({
+            val reply = request("GET_CAPS", timeoutMs = 600, attempts = 2)
+            val capabilities = reply?.let { DeviceCapabilities.parse(it) }
+            mainHandler.post { onResult(capabilities, reply == "ERR UNKNOWN") }
+        }, "RadianCapabilities").start()
+    }
+
+    fun queryAiModels(onResult: (List<String>?, String?) -> Unit) {
         sendCommandAsync(boardIp, "AI LIST") { reply ->
             if (reply == null || !reply.startsWith("{")) {
-                onResult(emptyList(), null)
+                onResult(null, null)
                 return@sendCommandAsync
             }
             try {
                 val obj = JSONObject(reply)
-                val arr = obj.optJSONArray("models")
+                val arr = obj.getJSONArray("models")
                 val models = ArrayList<String>()
-                if (arr != null) {
-                    for (i in 0 until arr.length()) {
-                        val m = arr.optString(i, "").trim()
-                        if (m.isNotEmpty()) models.add(m)
-                    }
+                for (i in 0 until arr.length()) {
+                    val m = arr.getString(i)
+                    if (DeviceCapabilities.modelId.matches(m) && m !in models) models.add(m)
                 }
                 val current = obj.optString("current", "").trim().ifEmpty { null }
                 onResult(models, current)
             } catch (_: Exception) {
-                onResult(emptyList(), null)
+                onResult(null, null)
             }
         }
     }

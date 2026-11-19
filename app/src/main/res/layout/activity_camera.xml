@@ -886,7 +886,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:text="选择识别功能（14 种端侧模型，点击即切换）"
+                android:text="选择相机提供的识别模型"
                 android:textColor="#8B949E"
                 android:textSize="11sp" />
 
@@ -1203,6 +1203,21 @@
                     app:autoSizeTextType="uniform"
                     app:cornerRadius="9dp" />
             </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/layoutExtraAiModels"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <TextView
+                android:id="@+id/tvRadianCapabilities"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:textColor="#8B949E"
+                android:textSize="10sp"
+                android:visibility="gone" />
 
             <!-- CLIP Open-Vocabulary Filter Strip (visible when aiModel == "clip") -->
             <LinearLayout

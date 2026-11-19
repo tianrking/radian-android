@@ -75,6 +75,10 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
 
     private var aiEnabled = false
     private var aiModel = "yolo11n"
+    private var connectionGeneration = 0
+    private var modelSelectionPending = false
+    private var modelInventory: Map<String, String>? = null
+    private val extraModelButtons = mutableListOf<Pair<MaterialButton, String>>()
     private var clipFilter = "all"
     private var aiPowerMode = "ai"
     private var aiConfPercent = 35
@@ -746,22 +750,44 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
     )
 
     private fun selectAiModel(model: String) {
-        aiModel = model
-        if (!aiEnabled) {
+        if (!streamClient.isRunning() || modelSelectionPending || modelInventory?.containsKey(model) == false) return
+        modelSelectionPending = true
+        val generation = connectionGeneration
+        streamClient.setAiModel(model) { reply ->
+            if (generation != connectionGeneration) return@setAiModel
+            modelSelectionPending = false
+            if (reply != "OK AI MODEL $model") {
+                Toast.makeText(this, "相机未接受所选模型", Toast.LENGTH_SHORT).show()
+                return@setAiModel
+            }
+            aiModel = model
             aiEnabled = true
-        }
-        binding.aiOverlay.clear()
-        updateAiUiState()
-        if (streamClient.isRunning()) {
-            streamClient.setAiModel(aiModel) {
-                streamClient.setEdgeAi(true, aiPowerMode)
-                if (aiModel == "clip") {
-                    syncClipFilterFromBoard()
-                    // The camera only knows whether it can report regions once the model is loaded.
-                    clipController.resync()
-                }
+            binding.aiOverlay.clear()
+            updateAiUiState()
+            streamClient.setEdgeAi(true, aiPowerMode)
+            if (model == "clip") {
+                syncClipFilterFromBoard()
+                // The camera only knows whether it can report regions once the model is loaded.
+                clipController.resync()
             }
         }
+    }
+
+    private fun setModelInventory(inventory: Map<String, String>?) {
+        modelInventory = inventory
+        binding.layoutExtraAiModels.removeAllViews()
+        extraModelButtons.clear()
+        val builtInIds = aiModelButtonPairs().map { it.second }.toSet()
+        for ((id, label) in inventory.orEmpty()) {
+            if (id in builtInIds) continue
+            val button = MaterialButton(this).apply {
+                text = label
+                setOnClickListener { selectAiModel(id) }
+            }
+            binding.layoutExtraAiModels.addView(button)
+            extraModelButtons.add(button to id)
+        }
+        updateAiUiState()
     }
 
     // ---------------------------------------------------------------- 智能检索 (open-vocabulary search)
@@ -871,7 +897,8 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
         val activeBg = ColorStateList.valueOf(Color.parseColor("#2F81F7"))
         val inactiveBg = ColorStateList.valueOf(Color.parseColor("#1A212E"))
 
-        for ((btn, m) in aiModelButtonPairs()) {
+        for ((btn, m) in aiModelButtonPairs() + extraModelButtons) {
+            btn.visibility = if (modelInventory?.containsKey(m) == false) View.GONE else View.VISIBLE
             val selected = (aiModel == m)
             btn.backgroundTintList = if (selected) activeBg else inactiveBg
             btn.setTextColor(if (selected) Color.WHITE else Color.parseColor("#8B949E"))
@@ -957,8 +984,9 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
         else -> model
     }
 
-    private fun syncBoardAiConfig() {
+    private fun syncBoardAiConfig(generation: Int) {
         streamClient.getBoardConfig { raw ->
+            if (generation != connectionGeneration) return@getBoardConfig
             if (raw.isNullOrEmpty() || !raw.startsWith("{")) return@getBoardConfig
             try {
                 val obj = JSONObject(raw)
@@ -984,11 +1012,20 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
             } catch (_: Exception) {
             }
         }
-        streamClient.queryAiModels { models, current ->
-            if (models.isNotEmpty() && !current.isNullOrEmpty() && current != aiModel) {
-                aiModel = current
-                updateAiUiState()
-                if (aiModel == "clip") syncClipFilterFromBoard()
+        streamClient.queryCapabilities { caps, legacyReply ->
+            if (generation != connectionGeneration) return@queryCapabilities
+            if (caps != null) {
+                setModelInventory(caps.models)
+                binding.tvRadianCapabilities.text = "${caps.board} · ${caps.sensor} · ${caps.preview} · Radian 1.${caps.minor}"
+                binding.tvRadianCapabilities.visibility = View.VISIBLE
+                clipController.onConnected(caps.acceptsClipEmbeddings)
+            } else {
+                streamClient.queryAiModels { models, current ->
+                    if (generation != connectionGeneration) return@queryAiModels
+                    if (current != null && models?.contains(current) == true) aiModel = current
+                    setModelInventory(models?.associateWith { it })
+                    clipController.onConnected(legacyReply && models?.contains("clip") == true)
+                }
             }
         }
     }
@@ -1266,6 +1303,10 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
     }
 
     private fun startStreaming() {
+        val generation = ++connectionGeneration
+        modelSelectionPending = false
+        binding.tvRadianCapabilities.visibility = View.GONE
+        setModelInventory(null)
         val ip = binding.etBoardIp.text.toString().trim().ifEmpty { "192.168.88.1" }
         getSharedPreferences("licheecam_prefs", MODE_PRIVATE)
             .edit()
@@ -1280,11 +1321,14 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
         binding.etBoardIp.isEnabled = false
 
         streamClient.start(ip)
-        uiHandler.postDelayed({ syncBoardAiConfig() }, 400L)
-        uiHandler.postDelayed({ clipController.onConnected() }, 700L)
+        uiHandler.postDelayed({
+            if (generation == connectionGeneration) syncBoardAiConfig(generation)
+        }, 400L)
     }
 
     private fun stopStreaming() {
+        ++connectionGeneration
+        modelSelectionPending = false
         if (streamClient.isRecording()) {
             stopRecordingUi()
         }

@@ -1,4 +1,19 @@
-# OpenDive Android
+# Radian Android
+
+Android 客户端通过 [Radian 设备协议](https://github.com/OpenRadian/radian-protocol) 与相机直接通信。当前已验证的参考组合是 [SG2002 固件](https://github.com/OpenRadian/radian-fw-sg2002)、LicheeRV Nano 和 GC4653。
+
+## 设备与操作页面
+
+| 页面 | 操作 |
+|---|---|
+| 设备首页 | 连接相机热点、扫描局域网以及输入设备地址 |
+| 相机预览 | 接收 UDP 图传，拍照、录像或打开 AI 面板 |
+| AI 面板 | 查看设备提供的模型。支持协议 1.1 时显示板卡、传感器和预览规格 |
+| 智能检索 | 添加中英文检索词，在支持的模型上查看位置热区 |
+
+连接后先查询 `GET_CAPS`。已验证的旧固件通过 `AI LIST` 返回模型列表。新固件的自定义 CLIP 向量同步还校验模型声明的嵌入空间和维度。
+
+## 从源码构建
 
 使用 JDK 17、Gradle 8.11.1 和 Android SDK 35。生成测试 APK 并运行 JVM 单测：
 

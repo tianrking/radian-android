@@ -47,6 +47,7 @@ class ClipSearchController(context: Context, private val link: Link, private val
     private var pendingThreshold: Runnable? = null
     private val releaseEncoder = Runnable { post { releaseModels() } }
     @Volatile private var released = false
+    @Volatile private var deviceAcceptsEmbeddings = false
 
     init {
         store.seedDefaults(catalog)
@@ -61,11 +62,14 @@ class ClipSearchController(context: Context, private val link: Link, private val
 
     // ------------------------------------------------------------------ connection
 
-    fun onConnected() {
+    fun onConnected(acceptsEmbeddings: Boolean) {
+        deviceAcceptsEmbeddings = acceptsEmbeddings
+        if (!acceptsEmbeddings) return setState(SyncState.UNSUPPORTED)
         post { fullSync() }
     }
 
     fun onDisconnected() {
+        deviceAcceptsEmbeddings = false
         setState(SyncState.OFFLINE)
     }
 
@@ -243,9 +247,9 @@ class ClipSearchController(context: Context, private val link: Link, private val
 
     /** Runs one incremental change, then makes sure the camera really has the whole state. */
     private fun push(change: () -> Boolean) {
-        if (!link.isConnected()) return
+        if (!link.isConnected() || !deviceAcceptsEmbeddings) return
         post {
-            if (syncState == SyncState.UNSUPPORTED) return@post
+            if (!deviceAcceptsEmbeddings || syncState == SyncState.UNSUPPORTED) return@post
             setState(SyncState.SYNCING)
             val ok = change() && verify()
             if (ok) setState(SyncState.SYNCED) else fullSync()
@@ -253,6 +257,7 @@ class ClipSearchController(context: Context, private val link: Link, private val
     }
 
     private fun send(command: String): Boolean {
+        if (!deviceAcceptsEmbeddings) return false
         val timeout = if (command.startsWith("CLIP SET ")) 2600 else 900
         repeat(3) {
             val reply = link.request(command, timeoutMs = timeout) ?: return false
@@ -308,6 +313,7 @@ class ClipSearchController(context: Context, private val link: Link, private val
 
     private fun fullSync() {
         if (!link.isConnected()) return setState(SyncState.OFFLINE)
+        if (!deviceAcceptsEmbeddings) return
         setState(SyncState.SYNCING)
         repeat(2) {
             val before = queryCamera()
