@@ -833,12 +833,14 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
         binding.clipBankFilters.visibility = if (bank) View.VISIBLE else View.GONE
         binding.tvClipPromptHint.visibility = if (bank) View.VISIBLE else View.GONE
         binding.tvClipPromptHint.text = if (unsupported) "Custom terms are unavailable on this camera." else "Using the camera vocabulary"
+        val termCount = store.prompts.size
         val names = store.prompts.take(4).joinToString(", ") { it.label }
         binding.tvClipSummary.text = when {
             bank -> "Camera vocabulary"
-            store.prompts.isEmpty() -> "No search terms yet"
-            store.prompts.size > 4 -> "Searching ${store.prompts.size} terms: $names…"
-            else -> "Searching ${store.prompts.size} terms: $names"
+            termCount == 0 -> "No search terms yet"
+            else -> resources.getQuantityString(
+                R.plurals.searching_terms, termCount, termCount, if (termCount > 4) "$names…" else names
+            )
         }
         if (::clipPanel.isInitialized) clipPanel.render()
     }

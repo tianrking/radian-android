@@ -51,7 +51,7 @@ class GalleryActivity : AppCompatActivity() {
         items.clear()
         items.addAll(MediaStoreHelper.listMediaFiles(this))
         adapter.notifyDataSetChanged()
-        binding.tvCount.text = "${items.size} items"
+        binding.tvCount.text = resources.getQuantityString(R.plurals.gallery_items, items.size, items.size)
         binding.tvEmpty.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
     }
 

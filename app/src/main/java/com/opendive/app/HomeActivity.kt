@@ -656,7 +656,7 @@ class HomeActivity : AppCompatActivity() {
     private fun refreshStorageSummary() {
         val files = MediaStoreHelper.listMediaFiles(this)
         val totalBytes = files.sumOf { it.length() }
-        binding.tvStorageCount.text = "${files.size} media items"
+        binding.tvStorageCount.text = resources.getQuantityString(R.plurals.media_items, files.size, files.size)
         binding.tvStorageSize.text = "${MediaStoreHelper.formatSize(totalBytes)} · Browse →"
     }
 

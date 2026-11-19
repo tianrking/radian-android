@@ -8,4 +8,16 @@
         <item quantity="one">%d detection</item>
         <item quantity="other">%d detections</item>
     </plurals>
+    <plurals name="gallery_items">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
+    <plurals name="media_items">
+        <item quantity="one">%d media item</item>
+        <item quantity="other">%d media items</item>
+    </plurals>
+    <plurals name="searching_terms">
+        <item quantity="one">Searching %1$d term: %2$s</item>
+        <item quantity="other">Searching %1$d terms: %2$s</item>
+    </plurals>
 </resources>
