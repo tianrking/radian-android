@@ -1,0 +1,578 @@
+{
+"model": "MobileCLIP2-S0/dfndr2b",
+"template": "a photo of {}",
+"dim": 512,
+"context": 77,
+"categories": [
+"水下生物",
+"水下环境",
+"潜水",
+"人物",
+"动物",
+"交通",
+"物品",
+"场景"
+],
+"presets": [
+{
+"cat": "水下生物",
+"en": "a sea turtle",
+"zh": "海龟"
+},
+{
+"cat": "水下生物",
+"en": "a shark",
+"zh": "鲨鱼"
+},
+{
+"cat": "水下生物",
+"en": "a manta ray",
+"zh": "蝠鲼"
+},
+{
+"cat": "水下生物",
+"en": "a stingray",
+"zh": "魟鱼"
+},
+{
+"cat": "水下生物",
+"en": "a dolphin",
+"zh": "海豚"
+},
+{
+"cat": "水下生物",
+"en": "a whale",
+"zh": "鲸鱼"
+},
+{
+"cat": "水下生物",
+"en": "an octopus",
+"zh": "章鱼"
+},
+{
+"cat": "水下生物",
+"en": "a cuttlefish",
+"zh": "乌贼"
+},
+{
+"cat": "水下生物",
+"en": "a jellyfish",
+"zh": "水母"
+},
+{
+"cat": "水下生物",
+"en": "a clownfish in a sea anemone",
+"zh": "小丑鱼"
+},
+{
+"cat": "水下生物",
+"en": "colorful tropical fish",
+"zh": "热带鱼"
+},
+{
+"cat": "水下生物",
+"en": "a school of fish",
+"zh": "鱼群"
+},
+{
+"cat": "水下生物",
+"en": "a lionfish",
+"zh": "狮子鱼"
+},
+{
+"cat": "水下生物",
+"en": "a pufferfish",
+"zh": "河豚"
+},
+{
+"cat": "水下生物",
+"en": "a moray eel",
+"zh": "海鳗"
+},
+{
+"cat": "水下生物",
+"en": "a seahorse",
+"zh": "海马"
+},
+{
+"cat": "水下生物",
+"en": "a starfish",
+"zh": "海星"
+},
+{
+"cat": "水下生物",
+"en": "a sea urchin",
+"zh": "海胆"
+},
+{
+"cat": "水下生物",
+"en": "a crab",
+"zh": "螃蟹"
+},
+{
+"cat": "水下生物",
+"en": "a lobster",
+"zh": "龙虾"
+},
+{
+"cat": "水下生物",
+"en": "a sea slug",
+"zh": "海蛞蝓"
+},
+{
+"cat": "水下生物",
+"en": "a sea anemone",
+"zh": "海葵"
+},
+{
+"cat": "水下环境",
+"en": "a coral reef",
+"zh": "珊瑚礁"
+},
+{
+"cat": "水下环境",
+"en": "a sunken shipwreck underwater",
+"zh": "沉船"
+},
+{
+"cat": "水下环境",
+"en": "a sandy seabed",
+"zh": "海底沙地"
+},
+{
+"cat": "水下环境",
+"en": "underwater rocks",
+"zh": "水下岩石"
+},
+{
+"cat": "水下环境",
+"en": "seaweed and kelp",
+"zh": "海藻"
+},
+{
+"cat": "水下环境",
+"en": "an underwater cave",
+"zh": "水下洞穴"
+},
+{
+"cat": "水下环境",
+"en": "air bubbles rising underwater",
+"zh": "气泡"
+},
+{
+"cat": "水下环境",
+"en": "the water surface seen from below",
+"zh": "水面"
+},
+{
+"cat": "水下环境",
+"en": "sunlight rays shining through water",
+"zh": "水下光束"
+},
+{
+"cat": "水下环境",
+"en": "murky green water",
+"zh": "浑浊的水"
+},
+{
+"cat": "水下环境",
+"en": "deep blue open water",
+"zh": "深蓝海水"
+},
+{
+"cat": "水下环境",
+"en": "an anchor and chain underwater",
+"zh": "船锚"
+},
+{
+"cat": "水下环境",
+"en": "a fishing net underwater",
+"zh": "渔网"
+},
+{
+"cat": "水下环境",
+"en": "plastic trash underwater",
+"zh": "水下垃圾"
+},
+{
+"cat": "潜水",
+"en": "a scuba diver",
+"zh": "潜水员"
+},
+{
+"cat": "潜水",
+"en": "a freediver",
+"zh": "自由潜水员"
+},
+{
+"cat": "潜水",
+"en": "a diver giving a hand signal",
+"zh": "潜水手势"
+},
+{
+"cat": "潜水",
+"en": "a diving mask",
+"zh": "潜水面镜"
+},
+{
+"cat": "潜水",
+"en": "swim fins",
+"zh": "脚蹼"
+},
+{
+"cat": "潜水",
+"en": "a scuba tank",
+"zh": "气瓶"
+},
+{
+"cat": "潜水",
+"en": "a diving flashlight",
+"zh": "潜水手电"
+},
+{
+"cat": "潜水",
+"en": "an underwater camera",
+"zh": "水下相机"
+},
+{
+"cat": "潜水",
+"en": "the bottom of a boat seen from underwater",
+"zh": "船底"
+},
+{
+"cat": "人物",
+"en": "a person",
+"zh": "人"
+},
+{
+"cat": "人物",
+"en": "a human face",
+"zh": "人脸"
+},
+{
+"cat": "人物",
+"en": "a child",
+"zh": "小孩"
+},
+{
+"cat": "人物",
+"en": "a group of people",
+"zh": "一群人"
+},
+{
+"cat": "人物",
+"en": "a smiling person",
+"zh": "微笑的人"
+},
+{
+"cat": "人物",
+"en": "a person waving a hand",
+"zh": "挥手的人"
+},
+{
+"cat": "人物",
+"en": "a person wearing a hat",
+"zh": "戴帽子的人"
+},
+{
+"cat": "人物",
+"en": "a person wearing glasses",
+"zh": "戴眼镜的人"
+},
+{
+"cat": "人物",
+"en": "a person swimming",
+"zh": "游泳的人"
+},
+{
+"cat": "人物",
+"en": "a person surfing",
+"zh": "冲浪的人"
+},
+{
+"cat": "人物",
+"en": "a person riding a bicycle",
+"zh": "骑车的人"
+},
+{
+"cat": "人物",
+"en": "a person running",
+"zh": "跑步的人"
+},
+{
+"cat": "动物",
+"en": "a cat",
+"zh": "猫"
+},
+{
+"cat": "动物",
+"en": "a dog",
+"zh": "狗"
+},
+{
+"cat": "动物",
+"en": "a bird",
+"zh": "鸟"
+},
+{
+"cat": "动物",
+"en": "a seagull",
+"zh": "海鸥"
+},
+{
+"cat": "动物",
+"en": "a horse",
+"zh": "马"
+},
+{
+"cat": "动物",
+"en": "a cow",
+"zh": "牛"
+},
+{
+"cat": "动物",
+"en": "a sheep",
+"zh": "羊"
+},
+{
+"cat": "动物",
+"en": "a bear",
+"zh": "熊"
+},
+{
+"cat": "动物",
+"en": "a rabbit",
+"zh": "兔子"
+},
+{
+"cat": "动物",
+"en": "a monkey",
+"zh": "猴子"
+},
+{
+"cat": "动物",
+"en": "an elephant",
+"zh": "大象"
+},
+{
+"cat": "动物",
+"en": "a butterfly",
+"zh": "蝴蝶"
+},
+{
+"cat": "交通",
+"en": "a car",
+"zh": "汽车"
+},
+{
+"cat": "交通",
+"en": "a bus",
+"zh": "公交车"
+},
+{
+"cat": "交通",
+"en": "a truck",
+"zh": "卡车"
+},
+{
+"cat": "交通",
+"en": "a motorcycle",
+"zh": "摩托车"
+},
+{
+"cat": "交通",
+"en": "a bicycle",
+"zh": "自行车"
+},
+{
+"cat": "交通",
+"en": "a boat",
+"zh": "船"
+},
+{
+"cat": "交通",
+"en": "a sailboat",
+"zh": "帆船"
+},
+{
+"cat": "交通",
+"en": "an airplane",
+"zh": "飞机"
+},
+{
+"cat": "交通",
+"en": "a train",
+"zh": "火车"
+},
+{
+"cat": "交通",
+"en": "a traffic light",
+"zh": "红绿灯"
+},
+{
+"cat": "物品",
+"en": "a smartphone",
+"zh": "手机"
+},
+{
+"cat": "物品",
+"en": "a laptop computer",
+"zh": "笔记本电脑"
+},
+{
+"cat": "物品",
+"en": "a computer keyboard",
+"zh": "键盘"
+},
+{
+"cat": "物品",
+"en": "a computer monitor",
+"zh": "显示器"
+},
+{
+"cat": "物品",
+"en": "a cup",
+"zh": "杯子"
+},
+{
+"cat": "物品",
+"en": "a water bottle",
+"zh": "水瓶"
+},
+{
+"cat": "物品",
+"en": "a book",
+"zh": "书"
+},
+{
+"cat": "物品",
+"en": "a backpack",
+"zh": "背包"
+},
+{
+"cat": "物品",
+"en": "keys",
+"zh": "钥匙"
+},
+{
+"cat": "物品",
+"en": "eyeglasses",
+"zh": "眼镜"
+},
+{
+"cat": "物品",
+"en": "a wristwatch",
+"zh": "手表"
+},
+{
+"cat": "物品",
+"en": "a chair",
+"zh": "椅子"
+},
+{
+"cat": "物品",
+"en": "a table",
+"zh": "桌子"
+},
+{
+"cat": "物品",
+"en": "cables and wires",
+"zh": "电线"
+},
+{
+"cat": "物品",
+"en": "a circuit board",
+"zh": "电路板"
+},
+{
+"cat": "物品",
+"en": "an umbrella",
+"zh": "雨伞"
+},
+{
+"cat": "物品",
+"en": "food on a plate",
+"zh": "食物"
+},
+{
+"cat": "物品",
+"en": "fruit",
+"zh": "水果"
+},
+{
+"cat": "场景",
+"en": "a beach",
+"zh": "海滩"
+},
+{
+"cat": "场景",
+"en": "the ocean",
+"zh": "大海"
+},
+{
+"cat": "场景",
+"en": "the sky with clouds",
+"zh": "天空"
+},
+{
+"cat": "场景",
+"en": "a sunset",
+"zh": "日落"
+},
+{
+"cat": "场景",
+"en": "mountains",
+"zh": "山"
+},
+{
+"cat": "场景",
+"en": "a forest",
+"zh": "树林"
+},
+{
+"cat": "场景",
+"en": "green grass",
+"zh": "草地"
+},
+{
+"cat": "场景",
+"en": "snow",
+"zh": "雪"
+},
+{
+"cat": "场景",
+"en": "a city street",
+"zh": "城市街道"
+},
+{
+"cat": "场景",
+"en": "a building",
+"zh": "建筑"
+},
+{
+"cat": "场景",
+"en": "an indoor room",
+"zh": "室内房间"
+},
+{
+"cat": "场景",
+"en": "a night scene",
+"zh": "夜景"
+},
+{
+"cat": "场景",
+"en": "a swimming pool",
+"zh": "游泳池"
+},
+{
+"cat": "场景",
+"en": "a waterfall",
+"zh": "瀑布"
+},
+{
+"cat": "场景",
+"en": "flowers",
+"zh": "花"
+}
+]
+}

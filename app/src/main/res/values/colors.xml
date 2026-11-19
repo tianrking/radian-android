@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_obsidian">#090C10</color>
+    <color name="surface_card">#121720</color>
+    <color name="surface_elevated">#1A212E</color>
+    <color name="stroke_subtle">#24FFFFFF</color>
+    <color name="accent_sky">#2F81F7</color>
+    <color name="accent_cyan">#00B4D8</color>
+    <color name="status_online">#30D158</color>
+    <color name="status_warn">#FF9F0A</color>
+    <color name="status_rec">#FF3B30</color>
+    <color name="text_primary">#F0F6FC</color>
+    <color name="text_secondary">#8B949E</color>
+</resources>

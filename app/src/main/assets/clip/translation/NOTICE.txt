@@ -1,0 +1,7 @@
+OpenDive uses the OPUS-MT distilled Chinese-to-English model by Helsinki-NLP.
+https://huggingface.co/Helsinki-NLP/opus-mt_tiny_zho-eng
+Upstream revision: 4ee3a9342aae4ca6fbae82c930b5dccff5dd68dd
+License: Apache License 2.0, included in LICENSE.txt.
+
+OpenDive exports the encoder and autoregressive decoder to ONNX and quantizes their weights.
+pieces.tsv is the SentencePiece vocabulary and unigram scores in a format read by OpenDive.

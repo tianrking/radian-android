@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.OpenDive" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/accent_sky</item>
+        <item name="colorOnPrimary">@color/text_primary</item>
+        <item name="colorSecondary">@color/accent_cyan</item>
+        <item name="colorSurface">@color/surface_card</item>
+        <item name="colorOnSurface">@color/text_primary</item>
+        <item name="android:windowBackground">@color/bg_obsidian</item>
+        <item name="android:statusBarColor">@color/bg_obsidian</item>
+        <item name="android:navigationBarColor">@color/surface_card</item>
+    </style>
+
+    <!-- Search-prompt editor ("智能检索") -->
+    <style name="Widget.OpenDive.ClipInput" parent="Widget.Material3.TextInputLayout.OutlinedBox.Dense">
+        <item name="boxBackgroundColor">#14FFFFFF</item>
+        <item name="boxStrokeColor">@color/clip_input_stroke</item>
+        <item name="boxStrokeWidth">1dp</item>
+        <item name="boxStrokeWidthFocused">1.5dp</item>
+        <item name="boxCornerRadiusTopStart">14dp</item>
+        <item name="boxCornerRadiusTopEnd">14dp</item>
+        <item name="boxCornerRadiusBottomStart">14dp</item>
+        <item name="boxCornerRadiusBottomEnd">14dp</item>
+        <item name="android:textColorHint">#8B949E</item>
+        <item name="hintTextColor">#58A6FF</item>
+        <item name="startIconTint">#8B949E</item>
+        <item name="endIconTint">#8B949E</item>
+    </style>
+
+    <!-- A prompt the camera is looking for: coloured dot, name, remove icon. -->
+    <style name="Widget.OpenDive.Chip.Active" parent="Widget.Material3.Chip.Input">
+        <item name="chipBackgroundColor">#1FFFFFFF</item>
+        <item name="chipStrokeColor">#33FFFFFF</item>
+        <item name="chipStrokeWidth">1dp</item>
+        <item name="android:textColor">#F0F6FC</item>
+        <item name="android:textSize">13sp</item>
+        <item name="chipMinHeight">36dp</item>
+        <item name="chipCornerRadius">18dp</item>
+        <item name="chipIconVisible">true</item>
+        <item name="chipIconSize">10dp</item>
+        <item name="iconStartPadding">6dp</item>
+        <item name="closeIconVisible">true</item>
+        <item name="closeIconTint">#9BA7B4</item>
+        <item name="checkedIconVisible">false</item>
+        <item name="android:checkable">false</item>
+        <item name="ensureMinTouchTargetSize">true</item>
+    </style>
+
+    <!-- A preset: tap to add, tap again to remove. -->
+    <style name="Widget.OpenDive.Chip.Preset" parent="Widget.Material3.Chip.Filter">
+        <item name="chipBackgroundColor">@color/clip_chip_preset_bg</item>
+        <item name="chipStrokeColor">@color/clip_chip_preset_stroke</item>
+        <item name="chipStrokeWidth">1dp</item>
+        <item name="android:textColor">@color/clip_chip_preset_text</item>
+        <item name="android:textSize">13sp</item>
+        <item name="chipMinHeight">36dp</item>
+        <item name="chipCornerRadius">18dp</item>
+        <item name="checkedIconTint">#58A6FF</item>
+        <item name="ensureMinTouchTargetSize">true</item>
+    </style>
+
+    <style name="Widget.OpenDive.Chip.Category" parent="Widget.Material3.Chip.Filter">
+        <item name="chipBackgroundColor">@color/clip_chip_category_bg</item>
+        <item name="chipStrokeWidth">0dp</item>
+        <item name="android:textColor">@color/clip_chip_category_text</item>
+        <item name="android:textSize">12.5sp</item>
+        <item name="chipMinHeight">30dp</item>
+        <item name="chipCornerRadius">15dp</item>
+        <item name="checkedIconVisible">false</item>
+        <item name="ensureMinTouchTargetSize">true</item>
+    </style>
+
+    <style name="Widget.OpenDive.Chip.Suggest" parent="Widget.Material3.Chip.Assist">
+        <item name="chipBackgroundColor">#262F81F7</item>
+        <item name="chipStrokeColor">#6658A6FF</item>
+        <item name="chipStrokeWidth">1dp</item>
+        <item name="android:textColor">#F0F6FC</item>
+        <item name="android:textSize">12.5sp</item>
+        <item name="chipMinHeight">32dp</item>
+        <item name="chipCornerRadius">16dp</item>
+        <item name="chipIcon">@drawable/ic_clip_add</item>
+        <item name="chipIconTint">#58A6FF</item>
+        <item name="chipIconSize">16dp</item>
+        <item name="ensureMinTouchTargetSize">false</item>
+    </style>
+</resources>

@@ -1,0 +1,115 @@
+# OpenDive "常用检索词" presets:  category|english prompt|中文标签
+# The English prompt is what the model matches (it is English-only); the Chinese label is what
+# the app shows. Run tools/export_clip_text.py after editing to rebuild the app assets.
+水下生物|a sea turtle|海龟
+水下生物|a shark|鲨鱼
+水下生物|a manta ray|蝠鲼
+水下生物|a stingray|魟鱼
+水下生物|a dolphin|海豚
+水下生物|a whale|鲸鱼
+水下生物|an octopus|章鱼
+水下生物|a cuttlefish|乌贼
+水下生物|a jellyfish|水母
+水下生物|a clownfish in a sea anemone|小丑鱼
+水下生物|colorful tropical fish|热带鱼
+水下生物|a school of fish|鱼群
+水下生物|a lionfish|狮子鱼
+水下生物|a pufferfish|河豚
+水下生物|a moray eel|海鳗
+水下生物|a seahorse|海马
+水下生物|a starfish|海星
+水下生物|a sea urchin|海胆
+水下生物|a crab|螃蟹
+水下生物|a lobster|龙虾
+水下生物|a sea slug|海蛞蝓
+水下生物|a sea anemone|海葵
+水下环境|a coral reef|珊瑚礁
+水下环境|a sunken shipwreck underwater|沉船
+水下环境|a sandy seabed|海底沙地
+水下环境|underwater rocks|水下岩石
+水下环境|seaweed and kelp|海藻
+水下环境|an underwater cave|水下洞穴
+水下环境|air bubbles rising underwater|气泡
+水下环境|the water surface seen from below|水面
+水下环境|sunlight rays shining through water|水下光束
+水下环境|murky green water|浑浊的水
+水下环境|deep blue open water|深蓝海水
+水下环境|an anchor and chain underwater|船锚
+水下环境|a fishing net underwater|渔网
+水下环境|plastic trash underwater|水下垃圾
+潜水|a scuba diver|潜水员
+潜水|a freediver|自由潜水员
+潜水|a diver giving a hand signal|潜水手势
+潜水|a diving mask|潜水面镜
+潜水|swim fins|脚蹼
+潜水|a scuba tank|气瓶
+潜水|a diving flashlight|潜水手电
+潜水|an underwater camera|水下相机
+潜水|the bottom of a boat seen from underwater|船底
+人物|a person|人
+人物|a human face|人脸
+人物|a child|小孩
+人物|a group of people|一群人
+人物|a smiling person|微笑的人
+人物|a person waving a hand|挥手的人
+人物|a person wearing a hat|戴帽子的人
+人物|a person wearing glasses|戴眼镜的人
+人物|a person swimming|游泳的人
+人物|a person surfing|冲浪的人
+人物|a person riding a bicycle|骑车的人
+人物|a person running|跑步的人
+动物|a cat|猫
+动物|a dog|狗
+动物|a bird|鸟
+动物|a seagull|海鸥
+动物|a horse|马
+动物|a cow|牛
+动物|a sheep|羊
+动物|a bear|熊
+动物|a rabbit|兔子
+动物|a monkey|猴子
+动物|an elephant|大象
+动物|a butterfly|蝴蝶
+交通|a car|汽车
+交通|a bus|公交车
+交通|a truck|卡车
+交通|a motorcycle|摩托车
+交通|a bicycle|自行车
+交通|a boat|船
+交通|a sailboat|帆船
+交通|an airplane|飞机
+交通|a train|火车
+交通|a traffic light|红绿灯
+物品|a smartphone|手机
+物品|a laptop computer|笔记本电脑
+物品|a computer keyboard|键盘
+物品|a computer monitor|显示器
+物品|a cup|杯子
+物品|a water bottle|水瓶
+物品|a book|书
+物品|a backpack|背包
+物品|keys|钥匙
+物品|eyeglasses|眼镜
+物品|a wristwatch|手表
+物品|a chair|椅子
+物品|a table|桌子
+物品|cables and wires|电线
+物品|a circuit board|电路板
+物品|an umbrella|雨伞
+物品|food on a plate|食物
+物品|fruit|水果
+场景|a beach|海滩
+场景|the ocean|大海
+场景|the sky with clouds|天空
+场景|a sunset|日落
+场景|mountains|山
+场景|a forest|树林
+场景|green grass|草地
+场景|snow|雪
+场景|a city street|城市街道
+场景|a building|建筑
+场景|an indoor room|室内房间
+场景|a night scene|夜景
+场景|a swimming pool|游泳池
+场景|a waterfall|瀑布
+场景|flowers|花
