@@ -3,6 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#0E1116"
+    android:fitsSystemWindows="true"
     android:orientation="vertical">
 
     <LinearLayout
@@ -18,7 +19,7 @@
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="← 返回"
+            android:text="← Back"
             android:textColor="#E6EDF3" />
 
         <TextView
@@ -27,7 +28,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:layout_weight="1"
-            android:text="相册与录像管理"
+            android:text="Gallery"
             android:textColor="#FFFFFF"
             android:textSize="17sp"
             android:textStyle="bold" />
@@ -36,7 +37,7 @@
             android:id="@+id/tvCount"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="0 项"
+            android:text="0 items"
             android:textColor="#8B949E"
             android:textSize="13sp" />
     </LinearLayout>
@@ -46,7 +47,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:gravity="center"
-        android:text="暂无历史照片或录像\n回到实时画面点击「拍照」或「录像」即可保存"
+        android:text="No photos or videos yet\nCapture media from the viewfinder"
         android:textColor="#6E7681"
         android:textSize="14sp"
         android:visibility="gone" />

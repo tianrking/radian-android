@@ -1,32 +1,47 @@
-# Radian Android
+# OpenRadian for Android
 
-Android 客户端通过 [Radian 设备协议](https://github.com/OpenRadian/radian-protocol) 与相机直接通信。当前已验证的参考组合是 [SG2002 固件](https://github.com/OpenRadian/radian-fw-sg2002)、LicheeRV Nano 和 GC4653。
+**Connect to your camera. Frame the shot. Find what’s in it.**
 
-## 设备与操作页面
+OpenRadian is the Android client for the [Radian device protocol](https://github.com/OpenRadian/radian-protocol). It connects directly to compatible cameras over the local network for live preview, capture, and on-device AI.
 
-| 页面 | 操作 |
-|---|---|
-| 设备首页 | 连接相机热点、扫描局域网以及输入设备地址 |
-| 相机预览 | 接收 UDP 图传，拍照、录像或打开 AI 面板 |
-| AI 面板 | 查看设备提供的模型。支持协议 1.1 时显示板卡、传感器和预览规格 |
-| 智能检索 | 添加中英文检索词，在支持的模型上查看位置热区 |
+![OpenRadian Android landscape viewfinder with a sea turtle and a search region](https://raw.githubusercontent.com/OpenRadian/.github/main/profile/assets/android-viewfinder.jpg)
 
-连接后先查询 `GET_CAPS`。已验证的旧固件通过 `AI LIST` 返回模型列表。新固件的自定义 CLIP 向量同步还校验模型声明的嵌入空间和维度。
+*Actual Android emulator capture with a synthetic underwater scene and simulated detection data.*
 
-## 从源码构建
+## From connection to capture
 
-使用 JDK 17、Gradle 8.11.1 和 Android SDK 35。生成测试 APK 并运行 JVM 单测：
+| Screen | What you can do |
+| --- | --- |
+| Device | Join camera Wi-Fi, scan your local network, or enter the camera address in Settings. |
+| Viewfinder | Watch the H.264 preview, take a photo, record a clip, and choose a camera AI model. |
+| Scene search | Choose a preset or enter a phrase. See approximate matching regions when the active model supports a spatial grid. |
+| Gallery | Browse and export photos and clips stored by the app. |
+
+[View the device dashboard](https://raw.githubusercontent.com/OpenRadian/.github/main/profile/assets/android-device.jpg)
+
+## Try scene search
+
+1. Join your camera’s Wi-Fi, or use **Scan network** when the camera is on your local network.
+2. Tap **Open viewfinder**, open the AI panel, and select **Scene search (CLIP)**.
+3. Open **Edit terms** and add a phrase such as `a sea turtle`.
+4. Return to the viewfinder. Turn on the region overlay to see where a supported camera found a match.
+
+![OpenRadian search editor with the active sea turtle prompt and its preview region](https://raw.githubusercontent.com/OpenRadian/.github/main/profile/assets/android-search.jpg)
+
+The interface defaults to English. Search still accepts English and Chinese phrases. The phone translates Chinese queries with OPUS-MT, encodes the English phrase with MobileCLIP, and syncs the embedding to the camera. View the English description in the editor. The camera applies the similarity threshold and reports up to five matches per inference. Spatial regions are coarse and model-dependent. The camera’s preset vocabulary is also available.
+
+## Compatibility
+
+The reference setup is **Sipeed LicheeRV Nano · SG2002 · GC4653**, running [Radian SG2002](https://github.com/OpenRadian/radian-fw-sg2002). With protocol v1.1 the app uses `GET_CAPS` for device and model discovery, and verifies the embedding space and dimensions before syncing custom vectors. The verified legacy SG2002 path uses `AI LIST`.
+
+## Build
+
+Use JDK 17, Gradle 8.11.1, and Android SDK 35. The app supports Android 7.0 and later (API 24+).
 
 ```sh
 gradle :app:testDebugUnitTest :app:assembleDebug
 ```
 
-APK 位于 `app/build/outputs/apk/debug/`。
+Find the APK at `app/build/outputs/apk/debug/app-debug.apk`. The debug build includes arm64 and x86-64 support. To rebuild the bundled text and translation assets, use `tools/export_clip_text.py` and `tools/export_clip_translation.py`.
 
-## 智能检索
-
-进入相机图传，打开 AI 面板并选择 `零样本 (CLIP)`，再进入 `编辑检索词`。可输入中文或英文描述、选择常用词、修改或删除检索词，并设置灵敏度与画面热区。
-
-中文先在手机上用内置的 OPUS-MT 模型翻成英文，手机再运行 MobileCLIP 文字编码并将向量同步到相机。编辑界面可查看使用的英文描述。`tools/export_clip_text.py` 和 `tools/export_clip_translation.py` 可重建模型资产。
-
-只有相似度达到门限的词才会上报，每帧最多五个。支持 8×8 网格的相机固件可在画面上显示匹配的大致位置。`相机内置词库` 可在没有自定义词时用于搜索固件自带的类别。
+[Project overview](https://github.com/OpenRadian) · [Device protocol](https://github.com/OpenRadian/radian-protocol) · [Reference firmware](https://github.com/OpenRadian/radian-fw-sg2002)

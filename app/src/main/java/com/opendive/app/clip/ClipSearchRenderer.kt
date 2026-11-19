@@ -1,5 +1,6 @@
 package com.opendive.app.clip
 
+import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -9,6 +10,7 @@ import android.os.SystemClock
 import android.text.TextPaint
 import android.text.TextUtils
 import com.opendive.app.AiFrameResult
+import com.opendive.app.R
 import java.nio.ByteBuffer
 import kotlin.math.exp
 import kotlin.math.max
@@ -16,19 +18,20 @@ import kotlin.math.min
 import kotlin.math.pow
 
 /**
- * Draws open-vocabulary ("智能检索") results over the live picture: a soft coloured region where
+ * Draws open-vocabulary ("Scene search") results over the live picture: a soft coloured region where
  * each prompt matches, a name tag at its centre, and a compact list of matches.
  *
  * The camera reports a coarse similarity grid (8x8 today) a few times per second. Values are
  * eased towards each new report so regions glide instead of jumping.
  */
-class ClipSearchRenderer(private val density: Float, private val sp: Float) {
+class ClipSearchRenderer(private val resources: Resources, private val density: Float, private val sp: Float) {
 
     /** Draw the regions and name tags (the list is always drawn). */
     var showRegions = true
     /** How many prompts the camera is looking for; shown when nothing matches. */
     var activeCount = 0
     var useBuiltInBank = false
+    var userLabelOf: (Int) -> String? = { null }
     /** Colour of a prompt id, so the list, the regions and the editor agree. */
     var colorOf: (Int) -> Int = { id -> PALETTE[(id and 0x7FFFFFFF) % PALETTE.size] }
 
@@ -89,8 +92,9 @@ class ClipSearchRenderer(private val density: Float, private val sp: Float) {
         val withRegions = HashSet<Int>()
         for (d in result.dets) {
             seen.add(d.cls)
-            val row = rows.firstOrNull { it.id == d.cls } ?: Row(d.cls, d.label, d.score).also { rows.add(it) }
-            row.label = d.label
+            val label = if (useBuiltInBank) d.label else userLabelOf(d.cls) ?: d.label
+            val row = rows.firstOrNull { it.id == d.cls } ?: Row(d.cls, label, d.score).also { rows.add(it) }
+            row.label = label
             row.target = d.score.coerceIn(0f, 1f)
             row.present = true
 
@@ -101,7 +105,7 @@ class ClipSearchRenderer(private val density: Float, private val sp: Float) {
                 region = Region(cells.cols, cells.rows)
                 regions[d.cls] = region
             }
-            region.label = d.label
+            region.label = label
             for (i in region.target.indices) {
                 // Level 0..15 from the camera; about 6 is the reporting threshold. Start showing
                 // slightly below it so the region has a soft edge.
@@ -244,9 +248,9 @@ class ClipSearchRenderer(private val density: Float, private val sp: Float) {
         if (visible.isEmpty()) {
             if (!hasResult) return
             val text = when {
-                useBuiltInBank -> "内置词库 · 未发现匹配"
-                activeCount > 0 -> "未发现匹配 · 正在找 $activeCount 个词"
-                else -> "还没有检索词 · 在 AI 面板里添加"
+                useBuiltInBank -> "Camera vocabulary · No matches"
+                activeCount > 0 -> "No matches · $activeCount active"
+                else -> "No search terms yet"
             }
             val w = valuePaint.measureText(text) + padX * 2f
             val h = 26f * density
@@ -258,7 +262,8 @@ class ClipSearchRenderer(private val density: Float, private val sp: Float) {
             return
         }
 
-        val title = "智能检索 · 匹配 ${visible.count { it.present }}"
+        val count = visible.count { it.present }
+        val title = "Scene search · ${resources.getQuantityString(R.plurals.scene_matches, count, count)}"
         val maxW = min(vw * 0.44f, 330f * density)
         var nameW = titlePaint.measureText(title)
         for (r in visible) nameW = max(nameW, labelPaint.measureText(r.label) + 62f * density)

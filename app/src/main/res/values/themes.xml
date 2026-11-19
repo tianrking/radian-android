@@ -11,7 +11,7 @@
         <item name="android:navigationBarColor">@color/surface_card</item>
     </style>
 
-    <!-- Search-prompt editor ("智能检索") -->
+    <!-- Search-prompt editor ("Scene search") -->
     <style name="Widget.OpenDive.ClipInput" parent="Widget.Material3.TextInputLayout.OutlinedBox.Dense">
         <item name="boxBackgroundColor">#14FFFFFF</item>
         <item name="boxStrokeColor">@color/clip_input_stroke</item>

@@ -40,7 +40,7 @@ class MediaViewerActivity : AppCompatActivity() {
                     binding.btnExport.isEnabled = true
                     Toast.makeText(
                         this,
-                        if (ok) "已导出至系统相册 DCIM/OpenDive" else "导出失败",
+                        if (ok) "Saved to DCIM/OpenDive" else "Export failed",
                         Toast.LENGTH_SHORT
                     ).show()
                 }
@@ -86,9 +86,9 @@ class MediaViewerActivity : AppCompatActivity() {
             }
         }
         val highlights = if (loaded.isNotEmpty()) loaded else listOf(
-            AiHighlight(3, "海龟", 0.94f),
-            AiHighlight(10, "魔鬼鱼", 0.89f),
-            AiHighlight(18, "潜水员", 0.92f)
+            AiHighlight(3, "Sea turtle", 0.94f),
+            AiHighlight(10, "Manta ray", 0.89f),
+            AiHighlight(18, "Diver", 0.92f)
         )
         binding.chipHighlights.removeAllViews()
         for (hl in highlights) {
@@ -105,7 +105,7 @@ class MediaViewerActivity : AppCompatActivity() {
         binding.btnClip15s.setOnClickListener {
             val curSec = binding.videoView.currentPosition / 1000
             binding.btnClip15s.isEnabled = false
-            binding.btnClip15s.text = "截取中..."
+            binding.btnClip15s.text = "Trimming…"
             Thread {
                 val baseName = file.nameWithoutExtension
                 val outClip = File(MediaStoreHelper.getMediaDir(this), "${baseName}_HL_${curSec}s.mp4")
@@ -115,10 +115,10 @@ class MediaViewerActivity : AppCompatActivity() {
                 }
                 runOnUiThread {
                     binding.btnClip15s.isEnabled = true
-                    binding.btnClip15s.text = "截取15s高光"
+                    binding.btnClip15s.text = "Save 15s highlight"
                     Toast.makeText(
                         this,
-                        if (ok) "已无损截取并导出: ${outClip.name}" else "高光截取失败（视频过短或无关键帧）",
+                        if (ok) "Highlight exported: ${outClip.name}" else "Trimming failed. The clip is too short or has no keyframe.",
                         Toast.LENGTH_SHORT
                     ).show()
                 }

@@ -8,7 +8,7 @@
 
     <application
         android:allowBackup="true"
-        android:label="OpenDive"
+        android:label="OpenRadian"
         android:supportsRtl="true"
         android:theme="@style/Theme.OpenDive">
         <activity

@@ -25,7 +25,7 @@ import com.opendive.app.R
 import com.opendive.app.databinding.ViewClipPanelBinding
 
 /**
- * The "智能检索" editor: type or pick what the camera should look for, see what it is looking
+ * The "Scene search" editor: type or pick what the camera should look for, see what it is looking
  * for now, and choose how results are shown. All state lives in [ClipSearchController].
  */
 class ClipPanel(
@@ -99,14 +99,14 @@ class ClipPanel(
         binding.tvClipSensitivity.text = sensitivityName(store.sensitivity)
         binding.switchClipRegions.isEnabled = controller.cameraHasRegions
         binding.tvClipRegionsHint.text =
-            if (controller.cameraHasRegions) "用色块显示大致区域，不是精确边框" else "相机上的模型不支持位置，只给出是否找到"
+            if (controller.cameraHasRegions) "Highlight approximate match regions." else "This model reports matches without locations."
 
         val (text, color) = when (controller.syncState) {
-            ClipSearchController.SyncState.OFFLINE -> "未连接 · 连上后自动同步" to "#9BA7B4"
-            ClipSearchController.SyncState.SYNCING -> "同步中…" to "#FFB020"
-            ClipSearchController.SyncState.SYNCED -> "已同步到相机" to "#30D158"
-            ClipSearchController.SyncState.FAILED -> "同步失败 · 点此重试" to "#FF5C5C"
-            ClipSearchController.SyncState.UNSUPPORTED -> "相机固件不支持" to "#FFB020"
+            ClipSearchController.SyncState.OFFLINE -> "Offline · Syncs when connected" to "#9BA7B4"
+            ClipSearchController.SyncState.SYNCING -> "Syncing…" to "#FFB020"
+            ClipSearchController.SyncState.SYNCED -> "Synced" to "#30D158"
+            ClipSearchController.SyncState.FAILED -> "Sync failed · Tap to retry" to "#FF5C5C"
+            ClipSearchController.SyncState.UNSUPPORTED -> "Unavailable on this camera" to "#FFB020"
         }
         binding.tvClipSync.text = text
         binding.tvClipSync.setTextColor(Color.parseColor(color))
@@ -116,8 +116,8 @@ class ClipPanel(
 
         val notice = when {
             controller.syncState == ClipSearchController.SyncState.UNSUPPORTED ->
-                "这台相机的固件还不支持自定义检索词，只能用它内置的词库。升级固件后这里的列表会自动生效。"
-            store.useBuiltInBank -> "正在使用相机内置词库，下面的列表暂时不生效。"
+                "This camera uses its built-in vocabulary. Compatible firmware enables custom terms."
+            store.useBuiltInBank -> "The camera vocabulary is active. Your saved terms are paused."
             else -> null
         }
         binding.tvClipNotice.text = notice
@@ -140,7 +140,7 @@ class ClipPanel(
         if (busy) return
         val text = binding.etClipInput.text?.toString().orEmpty()
         if (text.isBlank()) {
-            showHint("先输入要找的东西")
+            showHint("Enter a description first.")
             return
         }
         hideKeyboard()
@@ -159,13 +159,13 @@ class ClipPanel(
     }
 
     private fun messageFor(r: ClipSearchController.AddResult): String = when (r) {
-        ClipSearchController.AddResult.FULL -> "最多同时找 ${ClipPromptStore.MAX_PROMPTS} 个，先移除几个再添加"
-        ClipSearchController.AddResult.DUPLICATE -> "这个已经在列表里了"
-        ClipSearchController.AddResult.UNSUPPORTED_LANGUAGE -> "请输入中文或英文描述"
-        ClipSearchController.AddResult.TOO_LONG -> "描述太长了，请控制在一句话以内"
-        ClipSearchController.AddResult.TRANSLATION_FAILED -> "这段中文未能翻译，请换个说法或输入英文"
-        ClipSearchController.AddResult.ENCODER_FAILED -> "手机没能处理这段文字，请重试"
-        ClipSearchController.AddResult.EMPTY -> "先输入要找的东西"
+        ClipSearchController.AddResult.FULL -> "Remove an existing term before adding more. Limit: ${ClipPromptStore.MAX_PROMPTS}."
+        ClipSearchController.AddResult.DUPLICATE -> "This term is already active."
+        ClipSearchController.AddResult.UNSUPPORTED_LANGUAGE -> "Enter a description in English or Chinese."
+        ClipSearchController.AddResult.TOO_LONG -> "Keep your description to one short sentence."
+        ClipSearchController.AddResult.TRANSLATION_FAILED -> "Translation failed. Rephrase the description or enter it in English."
+        ClipSearchController.AddResult.ENCODER_FAILED -> "Could not encode this term. Try again."
+        ClipSearchController.AddResult.EMPTY -> "Enter a description first."
         else -> ""
     }
 
@@ -173,9 +173,9 @@ class ClipPanel(
         busy = on
         binding.btnClipAdd.isEnabled = !on
         binding.etClipInput.isEnabled = !on
-        binding.btnClipAdd.text = if (on) "" else "添加"
+        binding.btnClipAdd.text = if (on) "" else "Add"
         binding.pbClipAdd.visibility = if (on) View.VISIBLE else View.GONE
-        if (on) showHint("正在让手机理解这段文字…第一次需要几秒", warn = false)
+        if (on) showHint("Encoding on your phone. First use can take a few seconds.", warn = false)
     }
 
     private fun showHint(message: String?, warn: Boolean = true) {
@@ -194,7 +194,7 @@ class ClipPanel(
         binding.chipsClipSuggest.removeAllViews()
         for (preset in found) {
             val chip = inflater.inflate(R.layout.chip_clip_suggest, binding.chipsClipSuggest, false) as Chip
-            chip.text = preset.chinese + " · " + preset.english
+            chip.text = preset.label
             chip.setOnClickListener {
                 val r = controller.togglePreset(preset)
                 if (r == ClipSearchController.AddResult.ADDED) {
@@ -222,7 +222,7 @@ class ClipPanel(
             chip.text = p.label
             chip.setChipIconResource(R.drawable.ic_clip_dot)
             chip.chipIconTint = ColorStateList.valueOf(controller.colorOf(p.id))
-            chip.contentDescription = p.label + "，点按编辑"
+            chip.contentDescription = p.label + ", tap to edit"
             chip.setOnClickListener { showEditDialog(p) }
             chip.setOnCloseIconClickListener {
                 chip.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -234,10 +234,10 @@ class ClipPanel(
 
     private fun confirmClear() {
         MaterialAlertDialogBuilder(context)
-            .setTitle("清空检索词？")
-            .setMessage("会移除列表里的全部 ${controller.store.prompts.size} 个词。常用词可以随时再点回来，自己输入的需要重新输入。")
-            .setNegativeButton("取消", null)
-            .setPositiveButton("清空") { _, _ -> controller.clearPrompts() }
+            .setTitle("Clear search terms?")
+            .setMessage("Remove all ${controller.store.prompts.size} active terms? Presets can be added again. Custom terms must be re-entered.")
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Clear") { _, _ -> controller.clearPrompts() }
             .show()
     }
 
@@ -266,16 +266,16 @@ class ClipPanel(
             box.addView(til)
             return til to et
         }
-        val (_, etName) = field("显示名称", p.label, "画面上显示的名字，可以用中文")
-        val (tilDescription, etDescription) = field("检索描述", p.description,
-            if (p.description == p.english) "可以用中文或英文" else "使用的英文描述：${p.english}")
+        val (_, etName) = field("Display name", p.label, "Name shown over the preview")
+        val (tilDescription, etDescription) = field("Search description", p.description,
+            if (p.description == p.english) "English and Chinese are supported" else "English interpretation: ${p.english}")
 
         val dialog = MaterialAlertDialogBuilder(context)
-            .setTitle("编辑检索词")
+            .setTitle("Edit terms")
             .setView(box)
-            .setNegativeButton("取消", null)
-            .setNeutralButton("移除") { _, _ -> controller.removePrompt(p.id) }
-            .setPositiveButton("保存", null)
+            .setNegativeButton("Cancel", null)
+            .setNeutralButton("Remove") { _, _ -> controller.removePrompt(p.id) }
+            .setPositiveButton("Save", null)
             .create()
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { button ->
@@ -286,7 +286,7 @@ class ClipPanel(
                     if (result == ClipSearchController.AddResult.ADDED) {
                         dialog.dismiss()
                     } else {
-                        tilDescription.error = messageFor(result).ifEmpty { "请填写检索描述" }
+                        tilDescription.error = messageFor(result).ifEmpty { "Enter a search description." }
                     }
                 }
             }
@@ -316,8 +316,8 @@ class ClipPanel(
         binding.chipsClipPresets.removeAllViews()
         for (preset in controller.catalog.byCategory(category)) {
             val chip = inflater.inflate(R.layout.chip_clip_preset, binding.chipsClipPresets, false) as Chip
-            chip.text = preset.chinese
-            chip.contentDescription = preset.chinese + "，" + preset.english
+            chip.text = preset.label
+            chip.contentDescription = preset.english
             chip.isChecked = controller.store.contains(preset.id)
             chip.setOnCheckedChangeListener { _, _ ->
                 if (renderingChips) return@setOnCheckedChangeListener
@@ -330,7 +330,7 @@ class ClipPanel(
                 }
             }
             chip.setOnLongClickListener {
-                showHint("「${preset.chinese}」按这句话去找：${preset.english}", warn = false)
+                showHint("Searches for: ${preset.english}", warn = false)
                 true
             }
             binding.chipsClipPresets.addView(chip)
@@ -339,11 +339,11 @@ class ClipPanel(
     }
 
     private fun sensitivityName(v: Int): String = when {
-        v < 25 -> "严格"
-        v < 48 -> "偏严"
-        v <= 68 -> "标准"
-        v <= 85 -> "偏松"
-        else -> "宽松"
+        v < 25 -> "Strict"
+        v < 48 -> "High precision"
+        v <= 68 -> "Standard"
+        v <= 85 -> "More matches"
+        else -> "Loose"
     }
 
     private fun hideKeyboard() {

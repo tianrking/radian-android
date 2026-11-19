@@ -3,7 +3,8 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_obsidian">
+    android:background="@color/bg_obsidian"
+    android:fitsSystemWindows="true">
 
     <!-- Top Brand Header -->
     <LinearLayout
@@ -23,7 +24,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:letterSpacing="0.02"
-            android:text="OpenDive"
+            android:text="OpenRadian"
             android:textColor="@color/text_primary"
             android:textSize="21sp"
             android:textStyle="bold" />
@@ -35,7 +36,7 @@
             android:background="@drawable/bg_hud_pill"
             android:paddingHorizontal="12dp"
             android:paddingVertical="5dp"
-            android:text="● 检测中..."
+            android:text="● Checking…"
             android:textColor="@color/text_secondary"
             android:textSize="12sp" />
     </LinearLayout>
@@ -104,7 +105,7 @@
                                 android:insetBottom="0dp"
                                 android:minWidth="0dp"
                                 android:paddingHorizontal="12dp"
-                                android:text="切换硬件方案 ▾"
+                                android:text="Hardware ▾"
                                 android:textColor="@color/accent_sky"
                                 android:textSize="11sp"
                                 android:textStyle="bold"
@@ -116,7 +117,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="OpenDive Nano · SG2002 潜水相机"
+                            android:text="Radian Nano · SG2002"
                             android:textColor="@color/text_primary"
                             android:textSize="22sp"
                             android:textStyle="bold" />
@@ -126,7 +127,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="目标地址: 192.168.88.1 · 热点 opendive_ap_xxxxxx (密码 12345678)"
+                            android:text="192.168.88.1 · Camera hotspot"
                             android:textColor="@color/text_secondary"
                             android:textSize="13sp" />
 
@@ -138,7 +139,7 @@
                             android:background="#1A212E"
                             android:paddingHorizontal="10dp"
                             android:paddingVertical="4dp"
-                            android:text="YOLO11n 端侧检测 · VPSS 硬件双通道 · ISP 水下还原"
+                            android:text="On-device YOLO · H.264 streaming · CLIP search"
                             android:textColor="@color/accent_cyan"
                             android:textSize="11sp" />
 
@@ -148,7 +149,7 @@
                             android:layout_height="56dp"
                             android:layout_marginTop="18dp"
                             android:backgroundTint="@color/accent_sky"
-                            android:text="进入相机图传"
+                            android:text="Open viewfinder"
                             android:textColor="#FFFFFF"
                             android:textSize="16sp"
                             android:textStyle="bold"
@@ -168,7 +169,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="44dp"
                                 android:layout_weight="1"
-                                android:text="扫描局域网"
+                                android:text="Scan network"
                                 android:textSize="13sp"
                                 app:cornerRadius="12dp"
                                 app:icon="@drawable/ic_radar"
@@ -181,7 +182,7 @@
                                 android:layout_height="44dp"
                                 android:layout_marginStart="10dp"
                                 android:layout_weight="1"
-                                android:text="连接 Wi-Fi"
+                                android:text="Wi-Fi settings"
                                 android:textSize="13sp"
                                 app:cornerRadius="12dp"
                                 app:icon="@drawable/ic_wifi"
@@ -216,7 +217,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="图传规格"
+                                android:text="Video preview"
                                 android:textColor="@color/text_secondary"
                                 android:textSize="12sp" />
 
@@ -235,7 +236,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="UDP 1316B 硬解"
+                                android:text="H.264 over UDP"
                                 android:textColor="@color/accent_cyan"
                                 android:textSize="11sp" />
                         </LinearLayout>
@@ -264,7 +265,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="本地媒体库"
+                                android:text="Local media"
                                 android:textColor="@color/text_secondary"
                                 android:textSize="12sp" />
 
@@ -273,7 +274,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="6dp"
-                                android:text="0 项媒体"
+                                android:text="0 media items"
                                 android:textColor="@color/text_primary"
                                 android:textSize="16sp"
                                 android:textStyle="bold" />
@@ -283,7 +284,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="点击浏览相册 →"
+                                android:text="Open gallery →"
                                 android:textColor="@color/accent_sky"
                                 android:textSize="11sp" />
                         </LinearLayout>
@@ -310,7 +311,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="专业连接与拍摄指南"
+                            android:text="Getting started"
                             android:textColor="@color/text_primary"
                             android:textSize="14sp"
                             android:textStyle="bold" />
@@ -320,7 +321,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
                             android:lineSpacingExtra="6dp"
-                            android:text="1. 手机 Wi-Fi 连接 OpenDive 通用固件热点「opendive_ap_xxxxxx」（默认密码 12345678），或点击「扫描局域网」自动发现设备\n2. 进入相机页自动连接出画，支持底部曝光胶囊一键调参、水下分屏还原、实时 RGB 直方图、湿手锁屏与端侧 NPU 识别\n3. 录像自动同步板端 AI 高光打点，回放页支持 15 秒高光片段无损秒切并一键导出至系统相册"
+                            android:text="1. Join the camera Wi-Fi or scan your local network.\n2. Open the viewfinder for live preview, capture and on-device AI.\n3. Browse recordings in the gallery and export clips to your phone."
                             android:textColor="@color/text_secondary"
                             android:textSize="13sp" />
                     </LinearLayout>
@@ -351,21 +352,21 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:checked="true"
-                    android:text="全部" />
+                    android:text="All" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipPhoto"
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="照片" />
+                    android:text="Photos" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipVideo"
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="视频" />
+                    android:text="Videos" />
             </com.google.android.material.chip.ChipGroup>
 
             <TextView
@@ -373,7 +374,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:gravity="center"
-                android:text="暂无照片或录像\n进入相机图传拍摄后将自动保存于此"
+                android:text="No photos or videos yet\nYour captures appear here"
                 android:textColor="@color/text_secondary"
                 android:textSize="14sp"
                 android:visibility="gone" />
@@ -419,7 +420,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="链路连接与取景器默认偏好"
+                            android:text="Connection and viewfinder defaults"
                             android:textColor="@color/text_primary"
                             android:textSize="15sp"
                             android:textStyle="bold" />
@@ -455,7 +456,7 @@
                                 android:insetBottom="0dp"
                                 android:minWidth="0dp"
                                 android:paddingHorizontal="4dp"
-                                android:text="AP 热点 88.1"
+                                android:text="Camera Wi-Fi"
                                 android:textSize="11sp"
                                 app:cornerRadius="10dp" />
 
@@ -485,7 +486,7 @@
                                 android:insetBottom="0dp"
                                 android:minWidth="0dp"
                                 android:paddingHorizontal="4dp"
-                                android:text="路由器 31.62"
+                                android:text="LAN preset"
                                 android:textSize="11sp"
                                 app:cornerRadius="10dp" />
                         </LinearLayout>
@@ -495,7 +496,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="10dp"
-                            android:text="默认开启九宫格构图辅助线"
+                            android:text="Show framing grid by default"
                             android:textColor="@color/text_primary"
                             android:textSize="13sp" />
 
@@ -503,7 +504,7 @@
                             android:id="@+id/switchDefaultFill"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="默认铺满全屏（关闭则保持 16:9）"
+                            android:text="Fill preview by default"
                             android:textColor="@color/text_primary"
                             android:textSize="13sp" />
 
@@ -511,7 +512,7 @@
                             android:id="@+id/switchDefaultHud"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="默认开启潜水仪表盘 Telemetry HUD"
+                            android:text="Show dive HUD by default"
                             android:textColor="@color/text_primary"
                             android:textSize="13sp" />
 
@@ -519,7 +520,7 @@
                             android:id="@+id/switchDefaultHist"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="默认开启实时 RGB 曝光直方图"
+                            android:text="Show RGB histogram by default"
                             android:textColor="@color/text_primary"
                             android:textSize="13sp" />
 
@@ -527,7 +528,7 @@
                             android:id="@+id/switchDefaultHorizon"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="默认开启陀螺仪地平线水平仪"
+                            android:text="Show horizon level by default"
                             android:textColor="@color/text_primary"
                             android:textSize="13sp" />
 
@@ -536,7 +537,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:checked="true"
-                            android:text="拍照落盘合成 AquaColor 滤镜与潜水 HUD"
+                            android:text="Include AquaColor and dive HUD in photos"
                             android:textColor="@color/text_primary"
                             android:textSize="13sp" />
                     </LinearLayout>
@@ -569,7 +570,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:text="远程板端编码器与水下 ISP 控制"
+                                android:text="Camera encoder and color"
                                 android:textColor="@color/text_primary"
                                 android:textSize="15sp"
                                 android:textStyle="bold" />
@@ -583,7 +584,7 @@
                                 android:insetBottom="0dp"
                                 android:minWidth="0dp"
                                 android:paddingHorizontal="10dp"
-                                android:text="刷新状态"
+                                android:text="Refresh status"
                                 android:textSize="11sp"
                                 app:cornerRadius="16dp" />
                         </LinearLayout>
@@ -596,7 +597,7 @@
                             android:background="@color/bg_obsidian"
                             android:fontFamily="monospace"
                             android:padding="10dp"
-                            android:text="等待连接板端获取实时配置与传感器遥测..."
+                            android:text="Connect a camera to read its configuration."
                             android:textColor="@color/accent_cyan"
                             android:textSize="11sp" />
 
@@ -604,7 +605,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="12dp"
-                            android:text="H.264 硬件编码码率"
+                            android:text="H.264 bitrate"
                             android:textColor="@color/text_secondary"
                             android:textSize="12sp" />
 
@@ -624,7 +625,7 @@
                                 android:insetBottom="0dp"
                                 android:minWidth="0dp"
                                 android:paddingHorizontal="4dp"
-                                android:text="800k 弱网"
+                                android:text="800k Low"
                                 android:textSize="11sp"
                                 app:cornerRadius="10dp" />
 
@@ -639,7 +640,7 @@
                                 android:insetBottom="0dp"
                                 android:minWidth="0dp"
                                 android:paddingHorizontal="4dp"
-                                android:text="1500k 标准"
+                                android:text="1500k Standard"
                                 android:textSize="11sp"
                                 app:cornerRadius="10dp" />
 
@@ -654,7 +655,7 @@
                                 android:insetBottom="0dp"
                                 android:minWidth="0dp"
                                 android:paddingHorizontal="4dp"
-                                android:text="2500k 高清"
+                                android:text="2500k High"
                                 android:textSize="11sp"
                                 app:cornerRadius="10dp" />
                         </LinearLayout>
@@ -663,7 +664,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="12dp"
-                            android:text="GOP 关键帧间隔"
+                            android:text="Keyframe interval (GOP)"
                             android:textColor="@color/text_secondary"
                             android:textSize="12sp" />
 
@@ -722,7 +723,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="12dp"
-                            android:text="板端 ISP 水下图像预设"
+                            android:text="Underwater image presets"
                             android:textColor="@color/text_secondary"
                             android:textSize="12sp" />
 
@@ -742,7 +743,7 @@
                                 android:insetBottom="0dp"
                                 android:minWidth="0dp"
                                 android:paddingHorizontal="4dp"
-                                android:text="原片"
+                                android:text="Original"
                                 android:textSize="11sp"
                                 app:cornerRadius="10dp" />
 
@@ -757,7 +758,7 @@
                                 android:insetBottom="0dp"
                                 android:minWidth="0dp"
                                 android:paddingHorizontal="4dp"
-                                android:text="水下补红"
+                                android:text="Underwater"
                                 android:textSize="11sp"
                                 app:cornerRadius="10dp" />
 
@@ -772,7 +773,7 @@
                                 android:insetBottom="0dp"
                                 android:minWidth="0dp"
                                 android:paddingHorizontal="4dp"
-                                android:text="微距去雾"
+                                android:text="Dehaze"
                                 android:textSize="11sp"
                                 app:cornerRadius="10dp" />
 
@@ -787,7 +788,7 @@
                                 android:insetBottom="0dp"
                                 android:minWidth="0dp"
                                 android:paddingHorizontal="4dp"
-                                android:text="深潜3DNR"
+                                android:text="Low-light NR"
                                 android:textSize="11sp"
                                 app:cornerRadius="10dp" />
                         </LinearLayout>
@@ -814,7 +815,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="端侧 NPU / TPU AI 引擎与高光打点"
+                            android:text="Camera AI and highlights"
                             android:textColor="@color/text_primary"
                             android:textSize="15sp"
                             android:textStyle="bold" />
@@ -824,7 +825,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
-                            android:text="开启板端 NPU/TPU 实时目标检测"
+                            android:text="Enable on-device recognition"
                             android:textColor="@color/text_primary"
                             android:textSize="13sp" />
 
@@ -832,7 +833,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
-                            android:text="端侧推理模型（14 种）"
+                            android:text="Camera models"
                             android:textColor="@color/text_secondary"
                             android:textSize="12sp" />
 
@@ -937,7 +938,7 @@
                                 android:maxLines="1"
                                 android:minWidth="0dp"
                                 android:paddingHorizontal="2dp"
-                                android:text="语义分割 (Seg)"
+                                android:text="Segmentation"
                                 android:textSize="10sp"
                                 app:autoSizeMaxTextSize="10.5sp"
                                 app:autoSizeMinTextSize="7.5sp"
@@ -956,7 +957,7 @@
                                 android:maxLines="1"
                                 android:minWidth="0dp"
                                 android:paddingHorizontal="2dp"
-                                android:text="人体姿态 (Pose)"
+                                android:text="Pose estimation"
                                 android:textSize="10sp"
                                 app:autoSizeMaxTextSize="10.5sp"
                                 app:autoSizeMinTextSize="7.5sp"
@@ -975,7 +976,7 @@
                                 android:maxLines="1"
                                 android:minWidth="0dp"
                                 android:paddingHorizontal="2dp"
-                                android:text="手势关键点 (Hand)"
+                                android:text="Hand landmarks"
                                 android:textSize="10sp"
                                 app:autoSizeMaxTextSize="10.5sp"
                                 app:autoSizeMinTextSize="7.5sp"
@@ -1001,7 +1002,7 @@
                                 android:maxLines="1"
                                 android:minWidth="0dp"
                                 android:paddingHorizontal="2dp"
-                                android:text="人脸识别 (Face)"
+                                android:text="Face detection"
                                 android:textSize="10sp"
                                 app:autoSizeMaxTextSize="10.5sp"
                                 app:autoSizeMinTextSize="7.5sp"
@@ -1020,7 +1021,7 @@
                                 android:maxLines="1"
                                 android:minWidth="0dp"
                                 android:paddingHorizontal="2dp"
-                                android:text="表情识别 (Emotion)"
+                                android:text="Expressions"
                                 android:textSize="10sp"
                                 app:autoSizeMaxTextSize="10.5sp"
                                 app:autoSizeMinTextSize="7.5sp"
@@ -1039,7 +1040,7 @@
                                 android:maxLines="1"
                                 android:minWidth="0dp"
                                 android:paddingHorizontal="2dp"
-                                android:text="旋转框 (OBB)"
+                                android:text="Oriented boxes"
                                 android:textSize="10sp"
                                 app:autoSizeMaxTextSize="10.5sp"
                                 app:autoSizeMinTextSize="7.5sp"
@@ -1065,7 +1066,7 @@
                                 android:maxLines="1"
                                 android:minWidth="0dp"
                                 android:paddingHorizontal="2dp"
-                                android:text="文字识别 (OCR)"
+                                android:text="Text recognition"
                                 android:textSize="10sp"
                                 app:autoSizeMaxTextSize="10.5sp"
                                 app:autoSizeMinTextSize="7.5sp"
@@ -1084,7 +1085,7 @@
                                 android:maxLines="1"
                                 android:minWidth="0dp"
                                 android:paddingHorizontal="2dp"
-                                android:text="二维码 (QR)"
+                                android:text="QR detection"
                                 android:textSize="10sp"
                                 app:autoSizeMaxTextSize="10.5sp"
                                 app:autoSizeMinTextSize="7.5sp"
@@ -1103,7 +1104,7 @@
                                 android:maxLines="1"
                                 android:minWidth="0dp"
                                 android:paddingHorizontal="2dp"
-                                android:text="海洋分类 (Marine)"
+                                android:text="Marine classification"
                                 android:textSize="10sp"
                                 app:autoSizeMaxTextSize="10.5sp"
                                 app:autoSizeMinTextSize="7.5sp"
@@ -1128,7 +1129,7 @@
                                 android:maxLines="1"
                                 android:minWidth="0dp"
                                 android:paddingHorizontal="6dp"
-                                android:text="零样本 (CLIP)"
+                                android:text="Scene search (CLIP)"
                                 android:textSize="10.5sp"
                                 app:autoSizeMaxTextSize="11sp"
                                 app:autoSizeMinTextSize="8sp"
@@ -1140,7 +1141,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="12dp"
-                            android:text="TPU 推理帧率与功耗档位"
+                            android:text="AI performance"
                             android:textColor="@color/text_secondary"
                             android:textSize="12sp" />
 
@@ -1160,7 +1161,7 @@
                                 android:insetBottom="0dp"
                                 android:minWidth="0dp"
                                 android:paddingHorizontal="4dp"
-                                android:text="全速 15fps"
+                                android:text="Performance (15 fps)"
                                 android:textSize="11sp"
                                 app:cornerRadius="10dp" />
 
@@ -1175,7 +1176,7 @@
                                 android:insetBottom="0dp"
                                 android:minWidth="0dp"
                                 android:paddingHorizontal="4dp"
-                                android:text="均衡 10fps"
+                                android:text="Balanced (10 fps)"
                                 android:textSize="11sp"
                                 app:cornerRadius="10dp" />
 
@@ -1190,7 +1191,7 @@
                                 android:insetBottom="0dp"
                                 android:minWidth="0dp"
                                 android:paddingHorizontal="4dp"
-                                android:text="省电 5fps"
+                                android:text="Eco (5 fps)"
                                 android:textSize="11sp"
                                 app:cornerRadius="10dp" />
                         </LinearLayout>
@@ -1200,7 +1201,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="12dp"
-                            android:text="识别置信度阈值: 35%"
+                            android:text="AI confidence: 35%"
                             android:textColor="@color/text_secondary"
                             android:textSize="12sp" />
 
@@ -1228,7 +1229,7 @@
                                 android:insetBottom="0dp"
                                 android:minWidth="0dp"
                                 android:paddingHorizontal="6dp"
-                                android:text="查看板端高光打点"
+                                android:text="View camera highlights"
                                 android:textSize="11sp"
                                 app:cornerRadius="10dp" />
 
@@ -1243,7 +1244,7 @@
                                 android:insetBottom="0dp"
                                 android:minWidth="0dp"
                                 android:paddingHorizontal="6dp"
-                                android:text="清空板端高光记录"
+                                android:text="Clear camera highlights"
                                 android:textColor="@color/status_warn"
                                 android:textSize="11sp"
                                 app:cornerRadius="10dp" />
@@ -1271,7 +1272,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="全链路深度诊断与压力测试"
+                            android:text="Link diagnostics"
                             android:textColor="@color/text_primary"
                             android:textSize="15sp"
                             android:textStyle="bold" />
@@ -1285,7 +1286,7 @@
                             android:fontFamily="monospace"
                             android:lineSpacingExtra="3dp"
                             android:padding="10dp"
-                            android:text="点击下方按钮执行 5 次采样 RTT 抖动测试、编码器配置校验与遥测检测"
+                            android:text="Run five latency probes and check encoder and telemetry responses."
                             android:textColor="@color/text_secondary"
                             android:textSize="11sp" />
 
@@ -1295,7 +1296,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="42dp"
                             android:layout_marginTop="10dp"
-                            android:text="5 次采样深度诊断"
+                            android:text="Run five probes"
                             android:textSize="13sp"
                             app:cornerRadius="12dp" />
 
@@ -1315,7 +1316,7 @@
                                 android:insetBottom="0dp"
                                 android:minWidth="0dp"
                                 android:paddingHorizontal="6dp"
-                                android:text="请求 IDR 关键帧"
+                                android:text="Request keyframe"
                                 android:textSize="11sp"
                                 app:cornerRadius="10dp" />
 
@@ -1330,7 +1331,7 @@
                                 android:insetBottom="0dp"
                                 android:minWidth="0dp"
                                 android:paddingHorizontal="6dp"
-                                android:text="复制诊断报告"
+                                android:text="Copy diagnostics"
                                 android:textSize="11sp"
                                 app:cornerRadius="10dp" />
                         </LinearLayout>
@@ -1357,7 +1358,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="媒体存储细目与系统运维"
+                            android:text="Storage and maintenance"
                             android:textColor="@color/text_primary"
                             android:textSize="15sp"
                             android:textStyle="bold" />
@@ -1371,7 +1372,7 @@
                             android:fontFamily="monospace"
                             android:lineSpacingExtra="3dp"
                             android:padding="10dp"
-                            android:text="照片: 0 张 · 录像: 0 段 · 高光索引: 0 份"
+                            android:text="Photos: 0 · Videos: 0 · Highlights: 0"
                             android:textColor="@color/text_secondary"
                             android:textSize="11sp" />
 
@@ -1381,7 +1382,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="42dp"
                             android:layout_marginTop="10dp"
-                            android:text="一键全部导出至手机系统相册"
+                            android:text="Export all media"
                             android:textColor="@color/status_online"
                             android:textSize="13sp"
                             app:cornerRadius="12dp" />
@@ -1392,7 +1393,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="40dp"
                             android:layout_marginTop="8dp"
-                            android:text="恢复默认设置与板端标准参数"
+                            android:text="Reset app and camera settings"
                             android:textColor="@color/text_primary"
                             android:textSize="12sp"
                             app:cornerRadius="12dp" />
@@ -1403,7 +1404,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="40dp"
                             android:layout_marginTop="8dp"
-                            android:text="清空本地所有照片与录像"
+                            android:text="Clear local photos and videos"
                             android:textColor="@color/status_rec"
                             android:textSize="12sp"
                             app:cornerRadius="12dp" />
@@ -1413,7 +1414,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="12dp"
                             android:gravity="center"
-                            android:text="OpenDive · 开源水下与运动相机通用固件生态 (Protocol v1.0)"
+                            android:text="OpenRadian · Action camera platform"
                             android:textColor="@color/text_secondary"
                             android:textSize="12sp" />
                     </LinearLayout>

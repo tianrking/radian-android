@@ -80,7 +80,7 @@ class OpenDiveStreamClient(
     @Volatile
     private var currentState = State.IDLE
     @Volatile
-    private var statusMessage = "已停止"
+    private var statusMessage = "Stopped"
 
     private val demuxer = TsDemuxer(
         onAccessUnit = { data, len, isKey, ptsUs ->
@@ -182,7 +182,7 @@ class OpenDiveStreamClient(
             ctrlPort = DEFAULT_CTRL_PORT
         }
         currentState = State.CONNECTING
-        statusMessage = "正在连接 $boardIp ..."
+        statusMessage = "Connecting to $boardIp…"
         demuxer.reset()
         player.reset()
         rxBytes.set(0)
@@ -196,7 +196,7 @@ class OpenDiveStreamClient(
     fun stop() {
         if (!running.getAndSet(false)) return
         currentState = State.IDLE
-        statusMessage = "已停止"
+        statusMessage = "Stopped"
 
         // Send STOP asynchronously so main thread never blocks on network
         val ip = boardIp
@@ -599,7 +599,7 @@ class OpenDiveStreamClient(
             if (running.get()) {
                 Log.e(TAG, "Video receiver error", e)
                 currentState = State.ERROR
-                statusMessage = "接收失败: ${e.message}"
+                statusMessage = "Receive error: ${e.message}"
                 emitStats(0f, 0)
             }
         }
@@ -629,14 +629,14 @@ class OpenDiveStreamClient(
                 val reply = sendAndRecv(csock, addr, "START $videoPort")
                 if (reply != null && reply.startsWith("OK")) {
                     started = true
-                    statusMessage = "已握手，等待视频流..."
+                    statusMessage = "Connected · waiting for video"
                     break
                 }
                 Thread.sleep(250)
             }
 
             if (!started && running.get()) {
-                statusMessage = "未收到板端响应，继续等待..."
+                statusMessage = "Waiting for the camera to respond…"
             }
 
             var lastStatMs = System.currentTimeMillis()
@@ -656,7 +656,7 @@ class OpenDiveStreamClient(
                         // Stream stalled/disconnected: auto-reconnect in background
                         staleTicks = 0
                         currentState = State.CONNECTING
-                        statusMessage = "正在重连 $boardIp ..."
+                        statusMessage = "Reconnecting to $boardIp…"
                         sendAndRecv(csock, addr, "START $videoPort")
                     }
                 } else {
@@ -689,7 +689,7 @@ class OpenDiveStreamClient(
             if (running.get()) {
                 Log.e(TAG, "Control loop error", e)
                 currentState = State.ERROR
-                statusMessage = "控制通道异常: ${e.message}"
+                statusMessage = "Control channel error: ${e.message}"
                 emitStats(0f, 0)
             }
         }
@@ -734,7 +734,7 @@ class OpenDiveStreamClient(
             bitrateKbps = kbps,
             totalPackets = demuxer.totalPackets,
             lostPackets = demuxer.lostPackets,
-            message = if (state == State.PLAYING) "UDP 实时图传中" else statusMessage
+            message = if (state == State.PLAYING) "Live over UDP" else statusMessage
         )
         mainHandler.post {
             listener.onStatsUpdated(stats)

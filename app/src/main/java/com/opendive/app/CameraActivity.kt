@@ -96,7 +96,6 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
     private var waterLocked = false
     private var unlockStartMs = 0L
     private var quickSliderMode = 0 // 0=NONE, 1=WB, 2=EV
-    private var liveFps = 30
 
     private val histogramRunnable = object : Runnable {
         override fun run() {
@@ -181,6 +180,9 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
         })
         clipPanel = ClipPanel(binding.clipPanel, clipController) { hideClipPanel() }
         binding.aiOverlay.clipRenderer.colorOf = { id -> clipController.colorOf(id) }
+        binding.aiOverlay.clipRenderer.userLabelOf = { id ->
+            clipController.store.prompts.firstOrNull { it.id == id }?.label
+        }
         binding.btnClipEdit.setOnClickListener { showClipPanel() }
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -229,7 +231,7 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
         if (histogramEnabled) uiHandler.post(histogramRunnable)
 
         binding.seekAiConf.progress = (aiConfPercent - 15).coerceIn(0, 70)
-        binding.tvAiConfLabel.text = "识别灵敏度阈值: ${aiConfPercent}%"
+        binding.tvAiConfLabel.text = "AI confidence: ${aiConfPercent}%"
 
         sensorManager = getSystemService(SENSOR_SERVICE) as? SensorManager
 
@@ -310,13 +312,13 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
                     val wb = if (progress == 0) 0 else 2800 + (progress - 1) * 100
                     ispParams = ispParams.copy(wbK = wb)
                     binding.seekWb.progress = progress
-                    binding.tvQuickSliderTitle.text = if (wb == 0) "白平衡 (WB): Auto" else "白平衡 (WB): ${wb}K"
+                    binding.tvQuickSliderTitle.text = if (wb == 0) "White balance: Auto" else "White balance: ${wb}K"
                     updateExposureStrip()
                 } else if (quickSliderMode == 2) {
                     val evX10 = progress - 20
                     ispParams = ispParams.copy(evX10 = evX10)
                     binding.seekEv.progress = progress
-                    binding.tvQuickSliderTitle.text = String.format(Locale.US, "曝光补偿 (EV): %+.1f", evX10 / 10f)
+                    binding.tvQuickSliderTitle.text = String.format(Locale.US, "Exposure compensation: %+.1f", evX10 / 10f)
                     updateExposureStrip()
                 }
             }
@@ -362,7 +364,7 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
         binding.seekAiConf.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
                 aiConfPercent = 15 + progress
-                binding.tvAiConfLabel.text = "识别灵敏度阈值: ${aiConfPercent}%"
+                binding.tvAiConfLabel.text = "AI confidence: ${aiConfPercent}%"
             }
             override fun onStartTrackingTouch(sb: SeekBar?) {}
             override fun onStopTrackingTouch(sb: SeekBar?) {
@@ -405,7 +407,7 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
         binding.seekWb.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
                 val wb = if (progress == 0) 0 else 2800 + (progress - 1) * 100
-                binding.tvWbLabel.text = if (wb == 0) "白平衡 (WB): Auto" else "白平衡 (WB): ${wb}K"
+                binding.tvWbLabel.text = if (wb == 0) "White balance: Auto" else "White balance: ${wb}K"
                 if (fromUser) {
                     ispParams = ispParams.copy(wbK = wb)
                 }
@@ -420,7 +422,7 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
         binding.seekEv.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
                 val evX10 = progress - 20
-                binding.tvEvLabel.text = String.format(Locale.US, "曝光补偿 (EV): %+.1f", evX10 / 10f)
+                binding.tvEvLabel.text = String.format(Locale.US, "Exposure compensation: %+.1f", evX10 / 10f)
                 if (fromUser) {
                     ispParams = ispParams.copy(evX10 = evX10)
                     updateExposureStrip()
@@ -461,7 +463,7 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
 
         binding.btnModeCycle.setOnClickListener {
             if (streamClient.isRecording()) {
-                Toast.makeText(this, "请先停止当前录像", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Stop recording first.", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             val modes = CaptureMode.entries
@@ -485,7 +487,7 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
             }.start()
 
             if (!streamClient.isRunning()) {
-                Toast.makeText(this, "正在连接相机图传，请稍候", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Connecting to camera preview…", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             when (captureMode) {
@@ -637,7 +639,7 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
         binding.quickSliderCard.visibility = View.GONE
         binding.pbUnlockProgress.progress = 0
         binding.waterLockOverlay.visibility = View.VISIBLE
-        Toast.makeText(this, "湿手防误触已锁定，长按 1.5 秒解锁", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Touch lock enabled. Hold for 1.5 seconds to unlock.", Toast.LENGTH_SHORT).show()
     }
 
     private fun unlockWaterLock() {
@@ -646,7 +648,7 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
         binding.pbUnlockProgress.progress = 0
         binding.waterLockOverlay.visibility = View.GONE
         binding.waterLockOverlay.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-        Toast.makeText(this, "已解除防误触锁定", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Touch lock disabled", Toast.LENGTH_SHORT).show()
     }
 
     private fun toggleQuickSlider(mode: Int) {
@@ -663,17 +665,16 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
             binding.seekQuickParam.max = 53
             val p = if (ispParams.wbK == 0) 0 else ((ispParams.wbK - 2800) / 100 + 1).coerceIn(0, 53)
             binding.seekQuickParam.progress = p
-            binding.tvQuickSliderTitle.text = if (ispParams.wbK == 0) "白平衡 (WB): Auto" else "白平衡 (WB): ${ispParams.wbK}K"
+            binding.tvQuickSliderTitle.text = if (ispParams.wbK == 0) "White balance: Auto" else "White balance: ${ispParams.wbK}K"
         } else {
             binding.seekQuickParam.max = 40
             binding.seekQuickParam.progress = (ispParams.evX10 + 20).coerceIn(0, 40)
-            binding.tvQuickSliderTitle.text = String.format(Locale.US, "曝光补偿 (EV): %+.1f", ispParams.evX10 / 10f)
+            binding.tvQuickSliderTitle.text = String.format(Locale.US, "Exposure compensation: %+.1f", ispParams.evX10 / 10f)
         }
     }
 
     private fun updateExposureStrip() {
-        val resTag = if (videoHeight >= 2000) "4K" else "${videoHeight}P"
-        binding.tvPillRes.text = "$resTag $liveFps"
+        binding.tvPillRes.text = if (videoHeight >= 2000) "4K" else "${videoHeight}p"
         binding.tvPillWb.text = if (ispParams.wbK == 0) "WB Auto" else "WB ${ispParams.wbK}K"
         binding.tvPillEv.text = String.format(Locale.US, "EV %+.1f", ispParams.evX10 / 10f)
         val denom = (1_000_000 / ispParams.shutterUs.coerceAtLeast(1000)).coerceAtLeast(1)
@@ -690,22 +691,22 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
         ispParams = IspParams(preset.wbK, preset.evX10, preset.shutterUs, preset.isoMax)
         binding.seekWb.progress = if (preset.wbK == 0) 0 else ((preset.wbK - 2800) / 100 + 1).coerceIn(0, 53)
         binding.seekEv.progress = (preset.evX10 + 20).coerceIn(0, 40)
-        binding.btnShutterLimit.text = "快门: 1/${(1_000_000 / preset.shutterUs)}s"
-        binding.btnIsoLimit.text = "ISO上限: ${preset.isoMax}"
+        binding.btnShutterLimit.text = "Shutter: 1/${(1_000_000 / preset.shutterUs)}s"
+        binding.btnIsoLimit.text = "Max ISO: ${preset.isoMax}"
         streamClient.sendPreset(preset)
         streamClient.sendIspParams(ispParams)
         updateExposureStrip()
-        Toast.makeText(this, "已切换模式: ${preset.label}", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Preset: ${preset.label}", Toast.LENGTH_SHORT).show()
     }
 
     private fun showShutterPicker() {
-        val labels = arrayOf("1/30s (暗光)", "1/60s (标准)", "1/120s (运动)", "1/250s (高速)", "1/500s (防糊)")
+        val labels = arrayOf("1/30s (Low light)", "1/60s (Standard)", "1/120s (Action)", "1/250s (Fast)", "1/500s (Freeze motion)")
         val vals = intArrayOf(33333, 16667, 8333, 4000, 2000)
         AlertDialog.Builder(this)
-            .setTitle("选择快门上限")
+            .setTitle("Choose a shutter limit")
             .setItems(labels) { _, w ->
                 ispParams = ispParams.copy(shutterUs = vals[w])
-                binding.btnShutterLimit.text = "快门: ${labels[w].substringBefore(" ")}"
+                binding.btnShutterLimit.text = "Shutter: ${labels[w].substringBefore(" ")}"
                 streamClient.sendIspParams(ispParams)
                 updateExposureStrip()
             }
@@ -716,10 +717,10 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
         val vals = intArrayOf(400, 800, 1600, 3200, 6400)
         val labels = vals.map { "ISO $it" }.toTypedArray()
         AlertDialog.Builder(this)
-            .setTitle("选择 ISO 上限")
+            .setTitle("Choose an ISO limit")
             .setItems(labels) { _, w ->
                 ispParams = ispParams.copy(isoMax = vals[w])
-                binding.btnIsoLimit.text = "ISO上限: ${vals[w]}"
+                binding.btnIsoLimit.text = "Max ISO: ${vals[w]}"
                 streamClient.sendIspParams(ispParams)
                 updateExposureStrip()
             }
@@ -757,7 +758,7 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
             if (generation != connectionGeneration) return@setAiModel
             modelSelectionPending = false
             if (reply != "OK AI MODEL $model") {
-                Toast.makeText(this, "相机未接受所选模型", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "The camera could not select this model.", Toast.LENGTH_SHORT).show()
                 return@setAiModel
             }
             aiModel = model
@@ -790,7 +791,7 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
         updateAiUiState()
     }
 
-    // ---------------------------------------------------------------- 智能检索 (open-vocabulary search)
+    // ---------------------------------------------------------------- Scene search (open-vocabulary search)
 
     private fun showClipPanel() {
         binding.aiControlCard.visibility = View.GONE
@@ -831,13 +832,13 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
 
         binding.clipBankFilters.visibility = if (bank) View.VISIBLE else View.GONE
         binding.tvClipPromptHint.visibility = if (bank) View.VISIBLE else View.GONE
-        binding.tvClipPromptHint.text = if (unsupported) "这台相机的固件只支持内置词库" else "正在使用相机内置词库"
-        val names = store.prompts.take(4).joinToString("、") { it.label }
+        binding.tvClipPromptHint.text = if (unsupported) "Custom terms are unavailable on this camera." else "Using the camera vocabulary"
+        val names = store.prompts.take(4).joinToString(", ") { it.label }
         binding.tvClipSummary.text = when {
-            bank -> "相机内置词库"
-            store.prompts.isEmpty() -> "还没有检索词，点下面添加"
-            store.prompts.size > 4 -> "正在找 ${store.prompts.size} 个：$names 等"
-            else -> "正在找 ${store.prompts.size} 个：$names"
+            bank -> "Camera vocabulary"
+            store.prompts.isEmpty() -> "No search terms yet"
+            store.prompts.size > 4 -> "Searching ${store.prompts.size} terms: $names…"
+            else -> "Searching ${store.prompts.size} terms: $names"
         }
         if (::clipPanel.isInitialized) clipPanel.render()
     }
@@ -913,8 +914,8 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
         }
 
         val fastSel = (aiPowerMode == "ai")
-        binding.btnAiSpeedFast.text = if (isClip) "全速实时" else "全速实时 (15fps)"
-        binding.btnAiSpeedEco.text = if (isClip) "省电模式" else "省电模式 (5fps)"
+        binding.btnAiSpeedFast.text = if (isClip) "Performance" else "Performance (15 fps)"
+        binding.btnAiSpeedEco.text = if (isClip) "Eco" else "Eco (5 fps)"
         binding.btnAiSpeedFast.backgroundTintList = if (fastSel) activeBg else inactiveBg
         binding.btnAiSpeedFast.setTextColor(if (fastSel) Color.WHITE else Color.parseColor("#8B949E"))
         binding.btnAiSpeedEco.backgroundTintList = if (!fastSel) activeBg else inactiveBg
@@ -929,40 +930,40 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
 
         val modelCn = aiModelFullName(aiModel)
         val speedCn = when {
-            aiPowerMode == "eco" -> if (isClip) "省电模式" else "省电 5fps"
-            isClip -> "全速实时"
-            else -> "全速 15fps"
+            aiPowerMode == "eco" -> if (isClip) "Eco" else "Eco (5 fps)"
+            isClip -> "Performance"
+            else -> "Performance (15 fps)"
         }
 
         if (aiEnabled) {
-            binding.tvAiPanelStatus.text = "当前状态：已开启 · $modelCn · $speedCn"
+            binding.tvAiPanelStatus.text = "Active · $modelCn · $speedCn"
             binding.tvAiPanelStatus.setTextColor(Color.parseColor("#30D158"))
             val shortModel = aiModelShortName(aiModel)
             binding.btnAiMode.text = "AI: $shortModel"
             binding.btnAiMode.setTextColor(Color.parseColor("#30D158"))
         } else {
-            binding.tvAiPanelStatus.text = "当前状态：已关闭（当前预设：$modelCn）"
+            binding.tvAiPanelStatus.text = "Off · $modelCn"
             binding.tvAiPanelStatus.setTextColor(Color.parseColor("#8B949E"))
-            binding.btnAiMode.text = "AI: 已关闭"
+            binding.btnAiMode.text = "AI: Off"
             binding.btnAiMode.setTextColor(Color.parseColor("#8B949E"))
         }
     }
 
     private fun aiModelFullName(model: String): String = when (model) {
-        "yolo11n" -> "通用物体(YOLO11n)"
-        "yolo26n" -> "端到端检测(YOLO26n)"
-        "yolov8n" -> "高精度物体(YOLOv8n)"
-        "yolov5s" -> "经典检测(YOLOv5s)"
-        "seg" -> "语义分割(Seg)"
-        "pose" -> "人体姿态(Pose)"
-        "hand" -> "手势关键点(Hand)"
-        "face" -> "人脸识别(Face)"
-        "emotion" -> "表情识别(Emotion)"
-        "obb" -> "旋转框(OBB)"
-        "ocr" -> "文字识别(OCR)"
-        "qrcode" -> "二维码(QR)"
-        "marine" -> "海洋分类(Marine)"
-        "clip" -> "开放词汇零样本(MobileCLIP)"
+        "yolo11n" -> "YOLO11n · Object detection"
+        "yolo26n" -> "YOLO26n · End-to-end detection"
+        "yolov8n" -> "YOLOv8n · Object detection"
+        "yolov5s" -> "YOLOv5s · Object detection"
+        "seg" -> "Segmentation"
+        "pose" -> "Pose estimation"
+        "hand" -> "Hand landmarks"
+        "face" -> "Face detection"
+        "emotion" -> "Expression recognition"
+        "obb" -> "Oriented boxes"
+        "ocr" -> "Text recognition"
+        "qrcode" -> "QR detection"
+        "marine" -> "Marine classification"
+        "clip" -> "MobileCLIP search"
         else -> model
     }
 
@@ -971,15 +972,15 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
         "yolo26n" -> "YOLO26"
         "yolov8n" -> "YOLOv8"
         "yolov5s" -> "YOLOv5"
-        "seg" -> "分割"
-        "pose" -> "姿态"
-        "hand" -> "手势"
-        "face" -> "人脸"
-        "emotion" -> "表情"
-        "obb" -> "旋转框"
+        "seg" -> "Segmentation"
+        "pose" -> "Pose"
+        "hand" -> "Hand"
+        "face" -> "Face"
+        "emotion" -> "Expression"
+        "obb" -> "Oriented boxes"
         "ocr" -> "OCR"
-        "qrcode" -> "扫码"
-        "marine" -> "海洋"
+        "qrcode" -> "QR"
+        "marine" -> "Marine"
         "clip" -> "CLIP"
         else -> model
     }
@@ -998,7 +999,7 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
                 val conf = obj.optDouble("conf", aiConfPercent / 100.0)
                 aiConfPercent = (conf * 100.0).toInt().coerceIn(15, 85)
                 binding.seekAiConf.progress = (aiConfPercent - 15).coerceIn(0, 70)
-                binding.tvAiConfLabel.text = "识别灵敏度阈值: ${aiConfPercent}%"
+                binding.tvAiConfLabel.text = "AI confidence: ${aiConfPercent}%"
                 val ispPreset = obj.optString("isp_preset", "normal")
                 val aqua = (ispPreset == "aqua")
                 if (enhanceFlags.aquaColor != aqua) {
@@ -1057,21 +1058,21 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
 
     private fun changeBitrate(kbps: Int) {
         if (!streamClient.isRunning()) {
-            Toast.makeText(this, "请先开启图传再切换码率", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Start video before changing bitrate.", Toast.LENGTH_SHORT).show()
             return
         }
         streamClient.setBitrate(kbps)
-        Toast.makeText(this, "已切换板端码率: $kbps kbps", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Camera bitrate: $kbps kbps", Toast.LENGTH_SHORT).show()
     }
 
     private fun setCaptureMode(mode: CaptureMode) {
         if (streamClient.isRecording()) return
         captureMode = mode
         binding.btnModeCycle.text = when (mode) {
-            CaptureMode.PHOTO -> "📷 拍照"
-            CaptureMode.BURST -> "⚡ 连拍"
-            CaptureMode.TIMER -> "⏱ 3s定时"
-            CaptureMode.VIDEO -> "🎬 录像"
+            CaptureMode.PHOTO -> "📷 Photo"
+            CaptureMode.BURST -> "⚡ Burst"
+            CaptureMode.TIMER -> "⏱ 3s timer"
+            CaptureMode.VIDEO -> "🎬 Video"
         }
         binding.btnModeCycle.setTextColor(
             when (mode) {
@@ -1180,7 +1181,7 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
     }
 
     private fun takeBurst() {
-        Toast.makeText(this, "连拍 3 张...", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Capturing 3 photos…", Toast.LENGTH_SHORT).show()
         takePhoto(silent = true)
         uiHandler.postDelayed({ takePhoto(silent = true) }, 220L)
         uiHandler.postDelayed({ takePhoto(silent = false) }, 440L)
@@ -1246,14 +1247,14 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
                         }
                         runOnUiThread {
                             if (!silent) {
-                                Toast.makeText(this, "已拍照保存", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(this, "Photo saved", Toast.LENGTH_SHORT).show()
                             }
                             refreshLatestThumb()
                         }
                     } catch (e: Exception) {
                         hudBmp?.recycle()
                         runOnUiThread {
-                            Toast.makeText(this, "保存失败: ${e.message}", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this, "Could not save: ${e.message}", Toast.LENGTH_SHORT).show()
                         }
                     } finally {
                         bmp.recycle()
@@ -1262,7 +1263,7 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
             } else {
                 bmp.recycle()
                 hudBmp?.recycle()
-                if (!silent) Toast.makeText(this, "拍照失败 ($result)", Toast.LENGTH_SHORT).show()
+                if (!silent) Toast.makeText(this, "Capture failed ($result)", Toast.LENGTH_SHORT).show()
             }
         }, uiHandler)
     }
@@ -1297,7 +1298,7 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
         )
         val saved = streamClient.stopRecording()
         if (saved != null && saved.exists()) {
-            Toast.makeText(this, "录像已保存: ${saved.name}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Recording saved: ${saved.name}", Toast.LENGTH_SHORT).show()
             refreshLatestThumb()
         }
     }
@@ -1344,13 +1345,9 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
         if (stats.state == OpenDiveStreamClient.State.PLAYING) {
             binding.tvPlaceholder.visibility = View.GONE
         }
-        if (stats.fps > 1f) {
-            liveFps = stats.fps.toInt().coerceIn(1, 120)
-            updateExposureStrip()
-        }
         binding.tvMetrics.text = String.format(
             Locale.US,
-            "%dx%d · %.1f fps · %d kbps · 丢包 %d",
+            "%dx%d · %.1f fps · %d kbps · Lost %d",
             videoWidth,
             videoHeight,
             stats.fps,

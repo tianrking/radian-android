@@ -74,12 +74,12 @@ class SplitCompareView @JvmOverloads constructor(
         val badgeY = h - 78f * density
         val badgeH = 24f * density
 
-        val rawLabel = "原片 Raw"
+        val rawLabel = "Original"
         val rawW = textPaint.measureText(rawLabel) + 16f * density
         canvas.drawRoundRect(pad, badgeY, pad + rawW, badgeY + badgeH, 8f * density, 8f * density, labelBgPaint)
         canvas.drawText(rawLabel, pad + 8f * density, badgeY + 16.5f * density, textPaint)
 
-        val aquaLabel = "AquaColor 还原"
+        val aquaLabel = "AquaColor"
         val aquaW = textPaint.measureText(aquaLabel) + 16f * density
         canvas.drawRoundRect(w - pad - aquaW, badgeY, w - pad, badgeY + badgeH, 8f * density, 8f * density, labelBgPaint)
         canvas.drawText(aquaLabel, w - pad - aquaW + 8f * density, badgeY + 16.5f * density, textPaint)

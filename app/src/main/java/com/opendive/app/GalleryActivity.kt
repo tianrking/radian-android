@@ -51,19 +51,19 @@ class GalleryActivity : AppCompatActivity() {
         items.clear()
         items.addAll(MediaStoreHelper.listMediaFiles(this))
         adapter.notifyDataSetChanged()
-        binding.tvCount.text = "${items.size} 项"
+        binding.tvCount.text = "${items.size} items"
         binding.tvEmpty.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
     }
 
     private fun confirmDelete(file: File) {
         AlertDialog.Builder(this)
-            .setTitle("删除文件")
-            .setMessage("确定删除 ${file.name} 吗？")
-            .setPositiveButton("删除") { _, _ ->
+            .setTitle("Delete file")
+            .setMessage("Delete ${file.name}?")
+            .setPositiveButton("Delete") { _, _ ->
                 if (file.exists()) file.delete()
                 reloadFiles()
             }
-            .setNegativeButton("取消", null)
+            .setNegativeButton("Cancel", null)
             .show()
     }
 

@@ -33,7 +33,7 @@
                 android:background="@drawable/bg_hud_pill"
                 android:paddingHorizontal="10dp"
                 android:paddingVertical="3dp"
-                android:text="首发适配 · 轻量级"
+                android:text="Bench-tested"
                 android:textColor="@color/accent_cyan"
                 android:textSize="11sp"
                 android:textStyle="bold" />
@@ -46,7 +46,7 @@
                 android:background="@drawable/bg_hud_pill"
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="3dp"
-                android:text="✓ 当前设备"
+                android:text="✓ Selected"
                 android:textColor="@color/status_online"
                 android:textSize="11sp"
                 android:textStyle="bold"
@@ -74,7 +74,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:text="OpenDive Nano · SG2002 轻量版"
+            android:text="Radian Nano · SG2002"
             android:textColor="@color/text_primary"
             android:textSize="17sp"
             android:textStyle="bold" />
@@ -84,7 +84,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:text="OpenDive 通用固件 v1.0 · SG2002 开源硬件"
+            android:text="LicheeRV Nano · GC4653"
             android:textColor="@color/text_secondary"
             android:textSize="12sp" />
 

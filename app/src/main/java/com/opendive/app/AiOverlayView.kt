@@ -89,8 +89,8 @@ class AiOverlayView @JvmOverloads constructor(
     private var latestResult: AiFrameResult? = null
     private var lastUpdateMs = 0L
 
-    /** Draws open-vocabulary ("智能检索") results; see [ClipSearchRenderer]. */
-    val clipRenderer = com.opendive.app.clip.ClipSearchRenderer(density, sp)
+    /** Draws open-vocabulary ("Scene search") results; see [ClipSearchRenderer]. */
+    val clipRenderer = com.opendive.app.clip.ClipSearchRenderer(resources, density, sp)
 
     private var segBitmap: Bitmap? = null
     private var segBitmapW = 0
@@ -283,30 +283,32 @@ class AiOverlayView @JvmOverloads constructor(
         }
 
         val modelLabel = when (res.model) {
-            "yolo11n" -> "通用物体(YOLO11n)"
-            "yolo26n" -> "端到端(YOLO26n)"
-            "yolov8n" -> "通用物体(YOLOv8n)"
-            "yolov5s" -> "经典检测(YOLOv5s)"
-            "seg" -> "语义分割(Seg)"
-            "pose" -> "人体姿态(Pose)"
-            "hand" -> "手势关键点(Hand)"
-            "face" -> "人脸识别(Face)"
-            "emotion" -> "表情识别(Emotion)"
-            "obb" -> "旋转目标(OBB)"
-            "ocr" -> "文字识别(OCR)"
-            "qrcode" -> "二维码(QR)"
-            "marine" -> "海洋分类(Marine)"
-            "clip" -> "智能检索(MobileCLIP)"
+            "yolo11n" -> "YOLO11n · Object detection"
+            "yolo26n" -> "YOLO26n · End-to-end detection"
+            "yolov8n" -> "YOLOv8n · Object detection"
+            "yolov5s" -> "YOLOv5s · Object detection"
+            "seg" -> "Segmentation"
+            "pose" -> "Pose estimation"
+            "hand" -> "Hand landmarks"
+            "face" -> "Face detection"
+            "emotion" -> "Expression recognition"
+            "obb" -> "Oriented boxes"
+            "ocr" -> "Text recognition"
+            "qrcode" -> "QR detection"
+            "marine" -> "Marine classification"
+            "clip" -> "MobileCLIP search"
             else -> res.model
         }
 
         // Live TPU badge positioned below top HUD bar (60dp from top)
+        val resultCount = res.dets.size
+        val countFormat = if (res.model == "clip") R.plurals.scene_matches else R.plurals.object_detections
         val badgeText = String.format(
             Locale.US,
-            if (res.model == "clip") "端侧AI运行中 · %s · %.0fms · 匹配 %d" else "端侧AI运行中 · %s · %.1fms · 目标 %d",
+            if (res.model == "clip") "%s · %.0f ms · %s" else "%s · %.1f ms · %s",
             modelLabel,
             res.inferMs,
-            res.dets.size
+            resources.getQuantityString(countFormat, resultCount, resultCount)
         )
         val bx = 14f * density
         val by = 60f * density
@@ -883,7 +885,7 @@ class AiOverlayView @JvmOverloads constructor(
         val ocrGreen = Color.parseColor("#30D158")
         drawBoxAndCorners(canvas, ocrGreen, left, top, right, bottom, fillAlpha = 26, strokeAlpha = 235)
 
-        val displayText = d.label.ifBlank { "文字" }
+        val displayText = d.label.ifBlank { "Text" }
         val tw = labelTextPaint.measureText(displayText)
         val lh = 21f * density
         val pillW = tw + 14f * density
@@ -994,31 +996,31 @@ class AiOverlayView @JvmOverloads constructor(
         val gesture = (if (parenIdx >= 0) rawLabel.substring(0, parenIdx) else rawLabel).trim().uppercase(Locale.US)
         val sideSuffix = if (parenIdx >= 0) rawLabel.substring(parenIdx).trim() else ""
         val sideCn = when (sideSuffix.uppercase(Locale.US)) {
-            "(L)" -> "左手"
-            "(R)" -> "右手"
+            "(L)" -> "Left"
+            "(R)" -> "Right"
             else -> sideSuffix
         }
         val gestureCn = when (gesture) {
             "OK" -> "👌 OK"
-            "PALM" -> "🖐 张开手掌"
-            "PEACE" -> "✌ 剪刀手"
-            "THUMB_UP" -> "👍 点赞"
-            "FIST" -> "✊ 握拳"
-            "POINT" -> "☝ 食指"
-            "HAND" -> "✋ 手部"
+            "PALM" -> "🖐 Open palm"
+            "PEACE" -> "✌ Peace sign"
+            "THUMB_UP" -> "👍 Thumbs up"
+            "FIST" -> "✊ Fist"
+            "POINT" -> "☝ Pointing"
+            "HAND" -> "✋ Hand"
             else -> rawLabel
         }
         return if (sideCn.isNotEmpty() && gestureCn != rawLabel) "$gestureCn·$sideCn" else gestureCn
     }
 
     private fun formatEmotionLabel(rawLabel: String): String = when (rawLabel.trim().lowercase(Locale.US)) {
-        "happy" -> "😊 开心"
-        "surprise" -> "😮 惊讶"
-        "neutral" -> "😐 平静"
-        "angry" -> "😠 生气"
-        "sad" -> "😢 难过"
-        "fear" -> "😨 害怕"
-        "disgust" -> "🤢 厌恶"
+        "happy" -> "😊 Happy"
+        "surprise" -> "😮 Surprised"
+        "neutral" -> "😐 Neutral"
+        "angry" -> "😠 Angry"
+        "sad" -> "😢 Sad"
+        "fear" -> "😨 Fearful"
+        "disgust" -> "🤢 Disgusted"
         else -> rawLabel
     }
 

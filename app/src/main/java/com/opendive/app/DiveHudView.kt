@@ -68,19 +68,19 @@ class DiveHudView @JvmOverloads constructor(
         canvas.drawRoundRect(0f, 0f, w, h, 24f, 24f, borderPaint)
 
         val pad = 22f
-        canvas.drawText("水深", pad, pad + 22f, labelPaint)
+        canvas.drawText("Depth", pad, pad + 22f, labelPaint)
         canvas.drawText(String.format(Locale.US, "%.1fm", telemetry.depthM), pad, pad + 60f, accentPaint)
 
-        canvas.drawText("水温", w * 0.36f, pad + 22f, labelPaint)
+        canvas.drawText("Water temp", w * 0.36f, pad + 22f, labelPaint)
         canvas.drawText(String.format(Locale.US, "%.1f℃", telemetry.tempC), w * 0.36f, pad + 60f, valuePaint)
 
         val min = telemetry.diveSec / 60
         val sec = telemetry.diveSec % 60
-        canvas.drawText("时长", w * 0.70f, pad + 22f, labelPaint)
+        canvas.drawText("Duration", w * 0.70f, pad + 22f, labelPaint)
         canvas.drawText(String.format(Locale.US, "%02d:%02d", min, sec), w * 0.70f, pad + 60f, valuePaint)
 
         canvas.drawText(
-            String.format(Locale.US, "最大 %.1fm · 升降 %+.1fm/s", telemetry.maxDepthM, telemetry.vzMps),
+            String.format(Locale.US, "Max %.1f m · Rate %+.1f m/s", telemetry.maxDepthM, telemetry.vzMps),
             pad,
             h - 22f,
             labelPaint

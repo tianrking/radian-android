@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- "智能检索" editor: what should the camera look for.
+<!-- "Scene search" editor: what should the camera look for.
      The header and the input stay put; everything else scrolls underneath, so the input is
      still visible when the keyboard covers the lower half of the (landscape) screen. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -26,7 +26,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="智能检索"
+            android:text="Scene search"
             android:textColor="#F0F6FC"
             android:textSize="17sp"
             android:textStyle="bold" />
@@ -39,7 +39,7 @@
             android:background="@drawable/bg_clip_status"
             android:paddingHorizontal="8dp"
             android:paddingVertical="3dp"
-            android:text="未连接"
+            android:text="Offline"
             android:textColor="#9BA7B4"
             android:textSize="10.5sp" />
 
@@ -53,7 +53,7 @@
             android:layout_width="44dp"
             android:layout_height="44dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="关闭"
+            android:contentDescription="Close"
             android:padding="11dp"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_clip_close"
@@ -64,7 +64,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingHorizontal="18dp"
-        android:text="用文字告诉相机要找什么，找到时会在画面上标出来"
+        android:text="Describe an object to locate it in the preview."
         android:textColor="#8B949E"
         android:textSize="11.5sp" />
 
@@ -84,7 +84,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:hint="输入中文或英文描述"
+            android:hint="Describe an object"
             app:endIconMode="clear_text"
             app:startIconDrawable="@drawable/ic_clip_search">
 
@@ -114,7 +114,7 @@
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:minWidth="72dp"
-                android:text="添加"
+                android:text="Add"
                 android:textColor="#FFFFFF"
                 android:textSize="13.5sp"
                 app:backgroundTint="@color/accent_sky"
@@ -139,7 +139,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
         android:paddingHorizontal="20dp"
-        android:text="例如红色双层巴士、a diver with a camera"
+        android:text="Examples: sea turtle, diver with a camera"
         android:textColor="#8B949E"
         android:textSize="11sp" />
 
@@ -207,7 +207,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="正在找"
+                    android:text="Active terms"
                     android:textColor="#F0F6FC"
                     android:textSize="13.5sp"
                     android:textStyle="bold" />
@@ -231,7 +231,7 @@
                     android:insetBottom="0dp"
                     android:minWidth="0dp"
                     android:paddingHorizontal="10dp"
-                    android:text="清空"
+                    android:text="Clear"
                     android:textColor="#9BA7B4"
                     android:textSize="12.5sp" />
             </LinearLayout>
@@ -250,7 +250,7 @@
                 android:background="@drawable/bg_clip_section"
                 android:lineSpacingExtra="2dp"
                 android:padding="12dp"
-                android:text="还没有检索词。点下面的常用词，或在上面输入一段英文描述。"
+                android:text="Add a preset or enter a new description."
                 android:textColor="#9BA7B4"
                 android:textSize="12sp"
                 android:visibility="gone" />
@@ -259,7 +259,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="点一下改名或改描述，点 × 移除"
+                android:text="Tap to edit · Use × to remove"
                 android:textColor="#6E7681"
                 android:textSize="10.5sp" />
 
@@ -268,7 +268,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:text="常用词"
+                android:text="Presets"
                 android:textColor="#F0F6FC"
                 android:textSize="13.5sp"
                 android:textStyle="bold" />
@@ -323,7 +323,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="在画面上标出位置"
+                            android:text="Show match regions"
                             android:textColor="#F0F6FC"
                             android:textSize="13.5sp" />
 
@@ -331,7 +331,7 @@
                             android:id="@+id/tvClipRegionsHint"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="用色块显示大致区域，不是精确边框"
+                            android:text="Highlight approximate match regions."
                             android:textColor="#8B949E"
                             android:textSize="11sp" />
                     </LinearLayout>
@@ -359,7 +359,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="灵敏度"
+                        android:text="Sensitivity"
                         android:textColor="#F0F6FC"
                         android:textSize="13.5sp" />
 
@@ -367,7 +367,7 @@
                         android:id="@+id/tvClipSensitivity"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="标准"
+                        android:text="Standard"
                         android:textColor="#58A6FF"
                         android:textSize="12.5sp" />
                 </LinearLayout>
@@ -376,7 +376,7 @@
                     android:id="@+id/sliderClipSensitivity"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:contentDescription="灵敏度"
+                    android:contentDescription="Sensitivity"
                     android:stepSize="1"
                     android:value="58"
                     android:valueFrom="0"
@@ -396,14 +396,14 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="更严格 · 少误报"
+                        android:text="Stricter · Fewer false matches"
                         android:textColor="#6E7681"
                         android:textSize="10.5sp" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="更宽松 · 少漏报"
+                        android:text="Looser · More matches"
                         android:textColor="#6E7681"
                         android:textSize="10.5sp" />
                 </LinearLayout>
@@ -431,14 +431,14 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="改用相机内置词库"
+                        android:text="Use camera vocabulary"
                         android:textColor="#F0F6FC"
                         android:textSize="13.5sp" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="相机自带的 52 个词，不用上面的列表"
+                        android:text="Search using terms stored on the camera."
                         android:textColor="#8B949E"
                         android:textSize="11sp" />
                 </LinearLayout>

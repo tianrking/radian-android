@@ -8,10 +8,10 @@ enum class ScenePreset(
     val shutterUs: Int,
     val isoMax: Int
 ) {
-    WIDE("WIDE", "广角风光", 0, 0, 16667, 1600),
-    MACRO("MACRO", "微距生物", 5500, -3, 8333, 800),
-    NIGHT("NIGHT", "夜潜/洞潜", 4500, 7, 33333, 6400),
-    TIMELAPSE("TIMELAPSE", "延时摄影", 5200, 0, 16667, 800)
+    WIDE("WIDE", "Wide angle", 0, 0, 16667, 1600),
+    MACRO("MACRO", "Macro", 5500, -3, 8333, 800),
+    NIGHT("NIGHT", "Low light", 4500, 7, 33333, 6400),
+    TIMELAPSE("TIMELAPSE", "Time lapse", 5200, 0, 16667, 800)
 }
 
 data class IspParams(

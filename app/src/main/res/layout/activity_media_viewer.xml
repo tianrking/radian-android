@@ -3,7 +3,8 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#000000">
+    android:background="#000000"
+    android:fitsSystemWindows="true">
 
     <ImageView
         android:id="@+id/ivPhoto"
@@ -32,7 +33,7 @@
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="← 返回"
+            android:text="← Back"
             android:textColor="#FFFFFF" />
 
         <TextView
@@ -53,7 +54,7 @@
             android:layout_height="36dp"
             android:insetTop="0dp"
             android:insetBottom="0dp"
-            android:text="导出到相册"
+            android:text="Export to gallery"
             android:textSize="12sp"
             app:icon="@drawable/ic_save"
             app:iconSize="16dp" />
@@ -75,7 +76,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="AI 高光:"
+            android:text="AI Highlights:"
             android:textColor="#00B4D8"
             android:textSize="12sp"
             android:textStyle="bold" />
@@ -101,7 +102,7 @@
             android:layout_height="34dp"
             android:insetTop="0dp"
             android:insetBottom="0dp"
-            android:text="截取15s高光"
+            android:text="Save 15s highlight"
             android:textSize="11sp" />
     </LinearLayout>
 </FrameLayout>

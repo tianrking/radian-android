@@ -57,9 +57,12 @@ data class ClipPrompt(
     }
 }
 
-/** A built-in "常用" entry. */
+/** A built-in search term with English and Chinese aliases. */
 data class ClipPreset(val id: Int, val category: String, val chinese: String, val english: String, val scale: Float, val quantised: ByteArray) {
-    fun toPrompt() = ClipPrompt(id, chinese, english, scale, quantised, isPreset = true)
+    val label: String
+        get() = presetLabel(english)
+
+    fun toPrompt() = ClipPrompt(id, label, english, scale, quantised, isPreset = true)
 
     fun matches(query: String): Boolean {
         val q = query.trim().lowercase()
@@ -67,6 +70,10 @@ data class ClipPreset(val id: Int, val category: String, val chinese: String, va
         return chinese.contains(q) || english.lowercase().contains(q)
     }
 }
+
+private fun presetLabel(english: String): String =
+    english.removePrefix("a ").removePrefix("an ").removePrefix("the ")
+        .replaceFirstChar { it.titlecase() }
 
 /** The preset library shipped in assets/clip (built by tools/export_clip_text.py). */
 class ClipCatalog private constructor(val categories: List<String>, val presets: List<ClipPreset>, val dim: Int) {
@@ -98,6 +105,12 @@ class ClipCatalog private constructor(val categories: List<String>, val presets:
     }
 
     companion object {
+        private val categoryLabels = mapOf(
+            "水下生物" to "Marine life", "水下环境" to "Reef and water", "潜水" to "Diving",
+            "人物" to "People", "动物" to "Animals", "交通" to "Vehicles",
+            "物品" to "Objects", "场景" to "Scenes"
+        )
+
         fun load(context: Context): ClipCatalog {
             val meta = JSONObject(context.assets.open("clip/presets.json").bufferedReader(Charsets.UTF_8).use { it.readText() })
             val raw = context.assets.open("clip/presets.bin").use { it.readBytes() }
@@ -114,10 +127,11 @@ class ClipCatalog private constructor(val categories: List<String>, val presets:
                 val o = arr.getJSONObject(i)
                 val scale = buf.float
                 val q = ByteArray(dim).also { buf.get(it) }
-                list.add(ClipPreset(i + 1, o.getString("cat"), o.getString("zh"), o.getString("en"), scale, q))
+                val category = o.getString("cat")
+                list.add(ClipPreset(i + 1, categoryLabels[category] ?: category, o.getString("zh"), o.getString("en"), scale, q))
             }
             val cats = meta.getJSONArray("categories")
-            return ClipCatalog(List(cats.length()) { cats.getString(it) }, list, dim)
+            return ClipCatalog(List(cats.length()) { categoryLabels[cats.getString(it)] ?: cats.getString(it) }, list, dim)
         }
     }
 }
@@ -181,7 +195,7 @@ class ClipPromptStore(context: Context) {
     fun seedDefaults(catalog: ClipCatalog) {
         if (initialised) return
         initialised = true
-        prompts = STARTER.mapNotNull { name -> catalog.presets.firstOrNull { it.chinese == name }?.toPrompt() }
+        prompts = STARTER.mapNotNull { name -> catalog.exact(name)?.toPrompt() }
         save()
     }
 
@@ -199,8 +213,10 @@ class ClipPromptStore(context: Context) {
                 val q = Base64.decode(o.getString("q"), Base64.NO_WRAP)
                 if (q.size != ClipTextEncoder.DIM) continue
                 val english = o.getString("en")
-                list.add(ClipPrompt(o.getInt("id"), o.getString("label"), english, o.getDouble("scale").toFloat(),
-                    q, o.optBoolean("preset", false), o.optString("description", english)))
+                val preset = o.optBoolean("preset", false)
+                val label = if (preset) presetLabel(english) else o.getString("label")
+                list.add(ClipPrompt(o.getInt("id"), label, english, o.getDouble("scale").toFloat(),
+                    q, preset, o.optString("description", english)))
             }
         } catch (_: Exception) {
             // A damaged entry only loses the saved list; the user can add prompts again.
@@ -232,7 +248,7 @@ class ClipPromptStore(context: Context) {
         /** The camera holds 32; the app stops earlier so the result list stays readable. */
         const val MAX_PROMPTS = 24
         const val DEFAULT_SENSITIVITY = 58
-        private val STARTER = listOf("人", "潜水员", "海龟", "鱼群", "珊瑚礁")
+        private val STARTER = listOf("a person", "a scuba diver", "a sea turtle", "a school of fish", "a coral reef")
 
         /**
          * Sensitivity to similarity threshold: 0 -> 0.26 (only clear matches), 100 -> 0.14

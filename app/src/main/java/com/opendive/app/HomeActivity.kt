@@ -137,7 +137,7 @@ class HomeActivity : AppCompatActivity() {
         binding.tvHeroTitle.text = profile.name
         binding.tvHeroFeatures.text = profile.featureTags.take(3).joinToString(" · ")
         binding.tvSpecVideoTitle.text = profile.maxResLabel
-        binding.tvSpecVideoSub.text = profile.sensorSpec.substringBefore("·").trim() + " · UDP 硬解"
+        binding.tvSpecVideoSub.text = profile.sensorSpec.substringBefore("·").trim() + " · H.264 over UDP"
     }
 
     private fun showHardwareSelector() {
@@ -159,7 +159,7 @@ class HomeActivity : AppCompatActivity() {
             updateHeroSub(chosen.defaultIp)
             probeDeviceStatus()
             dialog.dismiss()
-            Toast.makeText(this, "已切换硬件方案: ${chosen.name}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Hardware profile: ${chosen.name}", Toast.LENGTH_SHORT).show()
         }
         dialog.show()
     }
@@ -214,8 +214,8 @@ class HomeActivity : AppCompatActivity() {
         val profile = HardwareProfiles.byId(
             getSharedPreferences("licheecam_prefs", MODE_PRIVATE).getString("hardware_id", null)
         )
-        val mode = if (ip == profile.defaultIp) "热点 ${profile.defaultSsid}" else "局域网直连"
-        binding.tvHeroSub.text = "目标地址: $ip · $mode"
+        val mode = if (ip == profile.defaultIp) "Hotspot ${profile.defaultSsid}" else "Local network"
+        binding.tvHeroSub.text = "Camera: $ip · $mode"
     }
 
     private fun selectTab(idx: Int) {
@@ -274,30 +274,30 @@ class HomeActivity : AppCompatActivity() {
         binding.btnCfgGop30.setOnClickListener { setRemoteGop(prefs, 30) }
         binding.btnCfgGop60.setOnClickListener { setRemoteGop(prefs, 60) }
 
-        binding.btnCfgIspNormal.setOnClickListener { setRemoteIspPreset("normal", "0 0 0 0 0", "原片") }
-        binding.btnCfgIspAqua.setOnClickListener { setRemoteIspPreset("aqua", "1 0 0 0 0", "水下补红") }
-        binding.btnCfgIspDehaze.setOnClickListener { setRemoteIspPreset("dehaze", "0 1 0 0 0", "微距去雾") }
-        binding.btnCfgIspLowlight.setOnClickListener { setRemoteIspPreset("night", "0 0 1 0 0", "深潜3DNR") }
+        binding.btnCfgIspNormal.setOnClickListener { setRemoteIspPreset("normal", "0 0 0 0 0", "Original") }
+        binding.btnCfgIspAqua.setOnClickListener { setRemoteIspPreset("aqua", "1 0 0 0 0", "Underwater") }
+        binding.btnCfgIspDehaze.setOnClickListener { setRemoteIspPreset("dehaze", "0 1 0 0 0", "Dehaze") }
+        binding.btnCfgIspLowlight.setOnClickListener { setRemoteIspPreset("night", "0 0 1 0 0", "Low-light NR") }
 
         binding.switchRemoteAi.setOnCheckedChangeListener { _, checked ->
             if (updatingRemoteAiSwitch) return@setOnCheckedChangeListener
-            sendRemoteCommand(if (checked) "AI ON" else "AI OFF", if (checked) "板端 AI 已开启" else "板端 AI 已关闭")
+            sendRemoteCommand(if (checked) "AI ON" else "AI OFF", if (checked) "Camera AI enabled" else "Camera AI disabled")
         }
 
         for ((btn, modelName) in cfgAiModelButtonPairs()) {
             btn.setOnClickListener { setRemoteAiModel(modelName) }
         }
 
-        binding.btnCfgAiFast.setOnClickListener { setRemoteAiInterval(prefs, 33, "全速 15fps") }
-        binding.btnCfgAiBalanced.setOnClickListener { setRemoteAiInterval(prefs, 100, "均衡 10fps") }
-        binding.btnCfgAiEco.setOnClickListener { setRemoteAiInterval(prefs, 200, "省电 5fps") }
+        binding.btnCfgAiFast.setOnClickListener { setRemoteAiInterval(prefs, 33, "Performance (15 fps)") }
+        binding.btnCfgAiBalanced.setOnClickListener { setRemoteAiInterval(prefs, 100, "Balanced (10 fps)") }
+        binding.btnCfgAiEco.setOnClickListener { setRemoteAiInterval(prefs, 200, "Eco (5 fps)") }
 
         binding.seekCfgAiConf.progress = (cfgAiConfPct - 15).coerceIn(0, 70)
-        binding.tvCfgAiConfLabel.text = "识别置信度阈值: ${cfgAiConfPct}%"
+        binding.tvCfgAiConfLabel.text = "AI confidence: ${cfgAiConfPct}%"
         binding.seekCfgAiConf.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
                 cfgAiConfPct = (15 + progress).coerceIn(15, 85)
-                binding.tvCfgAiConfLabel.text = "识别置信度阈值: ${cfgAiConfPct}%"
+                binding.tvCfgAiConfLabel.text = "AI confidence: ${cfgAiConfPct}%"
             }
 
             override fun onStartTrackingTouch(sb: SeekBar?) {}
@@ -305,22 +305,22 @@ class HomeActivity : AppCompatActivity() {
             override fun onStopTrackingTouch(sb: SeekBar?) {
                 prefs.edit().putInt("ai_conf_percent", cfgAiConfPct).apply()
                 val cmd = String.format(Locale.US, "AI THRESH %.2f 0.45", cfgAiConfPct / 100f)
-                sendRemoteCommand(cmd, "AI 置信度阈值已设为 ${cfgAiConfPct}%")
+                sendRemoteCommand(cmd, "AI confidence set to ${cfgAiConfPct}%")
             }
         })
 
         binding.btnPullHighlights.setOnClickListener { pullBoardHighlightsDialog() }
         binding.btnClearHighlights.setOnClickListener {
-            sendRemoteCommand("HIGHLIGHT_CLEAR", "已清空板端高光打点记录")
+            sendRemoteCommand("HIGHLIGHT_CLEAR", "Camera highlights cleared")
         }
 
         binding.btnRunDiag.setOnClickListener { runDiagnostics() }
-        binding.btnSendIdrNow.setOnClickListener { sendRemoteCommand("IDR", "已下发 IDR 关键帧请求", afterSync = false) }
+        binding.btnSendIdrNow.setOnClickListener { sendRemoteCommand("IDR", "Keyframe requested", afterSync = false) }
         binding.btnCopyDiag.setOnClickListener {
             val report = binding.tvDiagResult.text?.toString().orEmpty()
             val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             cm.setPrimaryClip(ClipData.newPlainText("OpenDive_Diagnostics", report))
-            Toast.makeText(this, "诊断报告已复制到剪贴板", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Diagnostics copied", Toast.LENGTH_SHORT).show()
         }
 
         binding.btnBatchExportMedia.setOnClickListener { batchExportAllMedia() }
@@ -333,14 +333,14 @@ class HomeActivity : AppCompatActivity() {
     private fun setRemoteBitrate(kbps: Int) {
         cfgBitrateKbps = kbps
         updateSettingsButtonStates()
-        sendRemoteCommand("BITRATE $kbps", "板端编码码率已切至 ${kbps}k")
+        sendRemoteCommand("BITRATE $kbps", "Camera bitrate set to $kbps kbps")
     }
 
     private fun setRemoteGop(prefs: SharedPreferences, gop: Int) {
         cfgGop = gop
         prefs.edit().putInt("cfg_gop", gop).apply()
         updateSettingsButtonStates()
-        sendRemoteCommand("GOP $gop", "GOP 关键帧间隔已设为 $gop")
+        sendRemoteCommand("GOP $gop", "Keyframe interval set to $gop")
     }
 
     private fun setRemoteIspPreset(preset: String, enhanceArgs: String, labelCn: String) {
@@ -352,7 +352,7 @@ class HomeActivity : AppCompatActivity() {
             runOnUiThread {
                 Toast.makeText(
                     this,
-                    if (res.first) "板端 ISP 已切至 $labelCn" else "板端未响应 ($ip)",
+                    if (res.first) "Camera image preset: $labelCn" else "Camera did not respond ($ip)",
                     Toast.LENGTH_SHORT
                 ).show()
                 if (res.first) syncBoardConfigInSettings()
@@ -363,14 +363,14 @@ class HomeActivity : AppCompatActivity() {
     private fun setRemoteAiModel(model: String) {
         cfgAiModel = model
         updateSettingsButtonStates()
-        sendRemoteCommand("AI MODEL $model", "端侧模型已切至 $model")
+        sendRemoteCommand("AI MODEL $model", "Camera model: $model")
     }
 
     private fun setRemoteAiInterval(prefs: SharedPreferences, intervalMs: Int, labelCn: String) {
         cfgAiIntervalMs = intervalMs
         prefs.edit().putInt("cfg_ai_interval", intervalMs).apply()
         updateSettingsButtonStates()
-        sendRemoteCommand("AI INTERVAL $intervalMs", "TPU 推理档位: $labelCn")
+        sendRemoteCommand("AI INTERVAL $intervalMs", "AI performance preset: $labelCn")
     }
 
     private fun sendRemoteCommand(cmd: String, toastMsg: String? = null, afterSync: Boolean = true) {
@@ -379,7 +379,7 @@ class HomeActivity : AppCompatActivity() {
             val res = sendBoardUdpCmd(ip, cmd)
             runOnUiThread {
                 if (toastMsg != null) {
-                    val msg = if (res.first) toastMsg else "指令无应答 (${ip}:8556)"
+                    val msg = if (res.first) toastMsg else "Command timed out (${ip}:8556)"
                     Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
                 }
                 if (res.first && afterSync) syncBoardConfigInSettings()
@@ -455,10 +455,10 @@ class HomeActivity : AppCompatActivity() {
             val telemRes = if (cfgRes.first) sendBoardUdpCmd(ip, "TELEM", timeoutMs = 500) else Triple(false, -1L, "")
             runOnUiThread {
                 if (!cfgRes.first || !cfgRes.third.startsWith("{")) {
-                    binding.tvBoardConfigSummary.text = "板端未连接 ($ip:8556) · 仅修改本地预设"
+                    binding.tvBoardConfigSummary.text = "Camera offline ($ip:8556) · Local settings only"
                     binding.tvBoardConfigSummary.setTextColor(Color.parseColor("#FF9F0A"))
                     if (showToast) {
-                        Toast.makeText(this, "未连接到板端 $ip:8556", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this, "Camera offline $ip:8556", Toast.LENGTH_SHORT).show()
                     }
                     return@runOnUiThread
                 }
@@ -482,7 +482,7 @@ class HomeActivity : AppCompatActivity() {
                     binding.switchRemoteAi.isChecked = aiOn
                     updatingRemoteAiSwitch = false
                     binding.seekCfgAiConf.progress = (confPct - 15).coerceIn(0, 70)
-                    binding.tvCfgAiConfLabel.text = "识别置信度阈值: ${confPct}%"
+                    binding.tvCfgAiConfLabel.text = "AI confidence: ${confPct}%"
                     if (mode == "eco") cfgAiIntervalMs = 200 else if (mode == "ai" && cfgAiIntervalMs > 140) cfgAiIntervalMs = 33
 
                     updateSettingsButtonStates()
@@ -494,16 +494,16 @@ class HomeActivity : AppCompatActivity() {
                     }
 
                     binding.tvBoardConfigSummary.text = buildString {
-                        appendLine("状态: ${if (streaming) "推流中" else "待机"} (${String.format(Locale.US, "%.1f", fps)}fps) | 码率: ${cfgBitrateKbps}k | GOP: $cfgGop")
+                        appendLine("Status: ${if (streaming) "Streaming" else "Idle"} (${String.format(Locale.US, "%.1f", fps)}fps) | Bitrate: ${cfgBitrateKbps}k | GOP: $cfgGop")
                         appendLine("AI: ${if (aiOn) "ON" else "OFF"} ($cfgAiModel · ${String.format(Locale.US, "%.1fms/%.1ffps", inferMs, aiFps)}) | ISP: $cfgIspPreset")
-                        append("高光缓存: ${hlCount} 条 · 遥测: $telemStr")
+                        append("Highlights: $hlCount · Telemetry: $telemStr")
                     }
                     binding.tvBoardConfigSummary.setTextColor(Color.parseColor("#30D158"))
                     if (showToast) {
-                        Toast.makeText(this, "已同步板端配置 (${cfgRes.second}ms)", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this, "Camera configuration synced (${cfgRes.second}ms)", Toast.LENGTH_SHORT).show()
                     }
                 } catch (_: Exception) {
-                    binding.tvBoardConfigSummary.text = "板端应答解析异常: ${cfgRes.third}"
+                    binding.tvBoardConfigSummary.text = "Unexpected camera response: ${cfgRes.third}"
                     binding.tvBoardConfigSummary.setTextColor(Color.parseColor("#FF9F0A"))
                 }
             }
@@ -516,7 +516,7 @@ class HomeActivity : AppCompatActivity() {
             val res = sendBoardUdpCmd(ip, "HIGHLIGHTS", timeoutMs = 900)
             runOnUiThread {
                 if (!res.first || !res.third.startsWith("{")) {
-                    Toast.makeText(this, "无法连接板端拉取高光记录", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "Unable to fetch camera highlights", Toast.LENGTH_SHORT).show()
                     return@runOnUiThread
                 }
                 val msg = try {
@@ -524,16 +524,16 @@ class HomeActivity : AppCompatActivity() {
                     val arr = obj.optJSONArray("items")
                     val cnt = obj.optInt("count", 0)
                     if (arr == null || arr.length() == 0) {
-                        "板端当前暂无 AI 自动打点的高光记录。\n开启端侧 AI 识别目标（置信度 ≥55%）时会自动打点。"
+                        "No camera highlights yet. The camera saves highlights when a detection reaches 55% confidence."
                     } else {
                         buildString {
-                            appendLine("板端共记录 $cnt 条高光事件：\n")
+                            appendLine("Camera highlights ($cnt)\n")
                             for (i in 0 until arr.length()) {
                                 val item = arr.getJSONObject(i)
                                 val sec = item.optLong("ts", 0L) / 1000.0
                                 val label = item.optString("label", "target")
                                 val score = (item.optDouble("score", 0.0) * 100).toInt()
-                                appendLine(String.format(Locale.US, "• %.1fs  [%s] 置信度 %d%%", sec, label, score))
+                                appendLine(String.format(Locale.US, "• %.1fs  [%s] confidence %d%%", sec, label, score))
                             }
                         }
                     }
@@ -541,9 +541,9 @@ class HomeActivity : AppCompatActivity() {
                     res.third
                 }
                 AlertDialog.Builder(this)
-                    .setTitle("板端 AI 高光打点明细")
+                    .setTitle("Camera AI highlights")
                     .setMessage(msg)
-                    .setPositiveButton("确定", null)
+                    .setPositiveButton("OK", null)
                     .show()
             }
         }.start()
@@ -559,19 +559,19 @@ class HomeActivity : AppCompatActivity() {
         val videoBytes = videos.sumOf { it.length() }
         val totalBytes = photoBytes + videoBytes + highlights.sumOf { it.length() }
         binding.tvSettingsStorageBreakdown.text = buildString {
-            appendLine("照片: ${photos.size} 张 (${MediaStoreHelper.formatSize(photoBytes)}) · 录像: ${videos.size} 段 (${MediaStoreHelper.formatSize(videoBytes)})")
-            append("AI 高光索引: ${highlights.size} 份 · 本地总占用: ${MediaStoreHelper.formatSize(totalBytes)}")
+            appendLine("Photos: ${photos.size} (${MediaStoreHelper.formatSize(photoBytes)}) · Videos: ${videos.size} (${MediaStoreHelper.formatSize(videoBytes)})")
+            append("AI highlights: ${highlights.size} · Total: ${MediaStoreHelper.formatSize(totalBytes)}")
         }
     }
 
     private fun batchExportAllMedia() {
         val files = MediaStoreHelper.listMediaFiles(this)
         if (files.isEmpty()) {
-            Toast.makeText(this, "本地暂无可导出的照片或录像", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "No local media to export", Toast.LENGTH_SHORT).show()
             return
         }
         binding.btnBatchExportMedia.isEnabled = false
-        binding.btnBatchExportMedia.text = "正在导出 (0/${files.size})..."
+        binding.btnBatchExportMedia.text = "Exporting (0/${files.size})..."
         Thread {
             var okCount = 0
             files.forEachIndexed { index, file ->
@@ -579,15 +579,15 @@ class HomeActivity : AppCompatActivity() {
                     okCount++
                 }
                 runOnUiThread {
-                    binding.btnBatchExportMedia.text = "正在导出 (${index + 1}/${files.size})..."
+                    binding.btnBatchExportMedia.text = "Exporting (${index + 1}/${files.size})..."
                 }
             }
             runOnUiThread {
                 binding.btnBatchExportMedia.isEnabled = true
-                binding.btnBatchExportMedia.text = "一键全部导出至手机系统相册"
+                binding.btnBatchExportMedia.text = "Export all media"
                 Toast.makeText(
                     this,
-                    "批量导出完成：成功 $okCount / ${files.size} 项至 DCIM/OpenDive",
+                    "Exported $okCount of ${files.size} items to DCIM/OpenDive",
                     Toast.LENGTH_LONG
                 ).show()
             }
@@ -596,9 +596,9 @@ class HomeActivity : AppCompatActivity() {
 
     private fun resetDefaultSettings(prefs: SharedPreferences) {
         AlertDialog.Builder(this)
-            .setTitle("恢复默认设置")
-            .setMessage("确定将本地取景偏好恢复默认，并向板端下发标准参数 (1500k / GOP 30 / 原片ISP) 吗？")
-            .setPositiveButton("恢复") { _, _ ->
+            .setTitle("Reset settings")
+            .setMessage("Reset local preferences and apply 1500 kbps, GOP 30 and the default image preset?")
+            .setPositiveButton("Reset") { _, _ ->
                 prefs.edit()
                     .putBoolean("default_grid", false)
                     .putBoolean("default_fill", false)
@@ -625,7 +625,7 @@ class HomeActivity : AppCompatActivity() {
                 cfgAiIntervalMs = 33
                 cfgAiConfPct = 35
                 binding.seekCfgAiConf.progress = 20
-                binding.tvCfgAiConfLabel.text = "识别置信度阈值: 35%"
+                binding.tvCfgAiConfLabel.text = "AI confidence: 35%"
                 updateSettingsButtonStates()
 
                 val ip = currentBoardIp()
@@ -637,14 +637,14 @@ class HomeActivity : AppCompatActivity() {
                     runOnUiThread {
                         Toast.makeText(
                             this,
-                            if (res.first) "已恢复默认设置并同步板端" else "已重置本地偏好（板端未连接）",
+                            if (res.first) "Default settings restored and sent to the camera" else "Local defaults restored. Camera offline.",
                             Toast.LENGTH_SHORT
                         ).show()
                         if (res.first) syncBoardConfigInSettings()
                     }
                 }.start()
             }
-            .setNegativeButton("取消", null)
+            .setNegativeButton("Cancel", null)
             .show()
     }
 
@@ -656,8 +656,8 @@ class HomeActivity : AppCompatActivity() {
     private fun refreshStorageSummary() {
         val files = MediaStoreHelper.listMediaFiles(this)
         val totalBytes = files.sumOf { it.length() }
-        binding.tvStorageCount.text = "${files.size} 项媒体"
-        binding.tvStorageSize.text = "${MediaStoreHelper.formatSize(totalBytes)} · 点击浏览 →"
+        binding.tvStorageCount.text = "${files.size} media items"
+        binding.tvStorageSize.text = "${MediaStoreHelper.formatSize(totalBytes)} · Browse →"
     }
 
     private fun reloadGallery() {
@@ -676,7 +676,7 @@ class HomeActivity : AppCompatActivity() {
 
     private fun scanLanForCameras() {
         binding.btnScanDevices.isEnabled = false
-        binding.btnScanDevices.text = "扫描中..."
+        binding.btnScanDevices.text = "Scanning…"
         Thread {
             val candidates = LinkedHashSet<String>()
             candidates.add("192.168.88.1")
@@ -710,13 +710,13 @@ class HomeActivity : AppCompatActivity() {
 
             runOnUiThread {
                 binding.btnScanDevices.isEnabled = true
-                binding.btnScanDevices.text = "扫描局域网"
+                binding.btnScanDevices.text = "Scan network"
                 if (found.isEmpty()) {
-                    Toast.makeText(this, "未发现相机，请先确认 Wi-Fi 连接", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "No camera found. Check your Wi-Fi connection.", Toast.LENGTH_SHORT).show()
                 } else {
-                    val labels = found.map { "${it.first}  (延迟 ${it.second} ms)" }.toTypedArray()
+                    val labels = found.map { "${it.first}  (${it.second} ms)" }.toTypedArray()
                     AlertDialog.Builder(this)
-                        .setTitle("发现 ${found.size} 台图传设备")
+                        .setTitle("Cameras found (${found.size})")
                         .setItems(labels) { _, which ->
                             val chosenIp = found[which].first
                             getSharedPreferences("licheecam_prefs", MODE_PRIVATE)
@@ -724,9 +724,9 @@ class HomeActivity : AppCompatActivity() {
                             binding.etSettingsIp.setText(chosenIp)
                             updateHeroSub(chosenIp)
                             probeDeviceStatus()
-                            Toast.makeText(this, "已切换到 $chosenIp", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this, "Camera address set to $chosenIp", Toast.LENGTH_SHORT).show()
                         }
-                        .setNegativeButton("取消", null)
+                        .setNegativeButton("Cancel", null)
                         .show()
                 }
             }
@@ -736,17 +736,17 @@ class HomeActivity : AppCompatActivity() {
     private fun probeDeviceStatus() {
         val ip = getSharedPreferences("licheecam_prefs", MODE_PRIVATE)
             .getString("board_ip", "192.168.88.1") ?: "192.168.88.1"
-        binding.tvTopConnBadge.text = "● 检测中..."
+        binding.tvTopConnBadge.text = "● Checking…"
         binding.tvTopConnBadge.setTextColor(Color.parseColor("#FF9F0A"))
 
         Thread {
             val result = pingBoardUdp(ip, timeoutMs = 800)
             runOnUiThread {
                 if (result.first) {
-                    binding.tvTopConnBadge.text = "● 在线 · ${result.second}ms"
+                    binding.tvTopConnBadge.text = "● Online · ${result.second}ms"
                     binding.tvTopConnBadge.setTextColor(Color.parseColor("#30D158"))
                 } else {
-                    binding.tvTopConnBadge.text = "● 未连接"
+                    binding.tvTopConnBadge.text = "● Offline"
                     binding.tvTopConnBadge.setTextColor(Color.parseColor("#FF3B30"))
                 }
             }
@@ -756,7 +756,7 @@ class HomeActivity : AppCompatActivity() {
     private fun runDiagnostics() {
         val ip = currentBoardIp()
         binding.btnRunDiag.isEnabled = false
-        binding.tvDiagResult.text = "正在执行 5 次采样 RTT 抖动测试 ($ip:8556) ..."
+        binding.tvDiagResult.text = "Running five latency probes ($ip:8556)…"
         Thread {
             val hasWifi = wifiBinder.findWifiNetwork() != null
             val rtts = ArrayList<Long>(5)
@@ -770,11 +770,11 @@ class HomeActivity : AppCompatActivity() {
             }
             val telem = sendBoardUdpCmd(ip, "TELEM", timeoutMs = 500)
             val report = buildString {
-                val netMode = if (ip.startsWith("10.")) "USB RNDIS 直连" else if (hasWifi) "已锁定 TRANSPORT_WIFI" else "未检测到 Wi-Fi"
-                appendLine("网络路由通道: $netMode")
-                appendLine("控制端口地址: $ip:8556 (5次采样)")
+                val netMode = if (ip.startsWith("10.")) "USB RNDIS" else if (hasWifi) "Wi-Fi route" else "No Wi-Fi detected"
+                appendLine("Network route: $netMode")
+                appendLine("Control endpoint: $ip:8556 (five probes)")
                 if (rtts.isEmpty()) {
-                    appendLine("链路握手结果: 0/5 应答 (全部超时)")
+                    appendLine("Responses: 0/5 (timed out)")
                 } else {
                     val minR = rtts.minOrNull() ?: 0L
                     val maxR = rtts.maxOrNull() ?: 0L
@@ -783,7 +783,7 @@ class HomeActivity : AppCompatActivity() {
                     appendLine(
                         String.format(
                             Locale.US,
-                            "RTT 统计: 成功 %d/5 · min %dms / avg %.1fms / max %dms (抖动 %dms)",
+                            "RTT: %d/5 replies · min %d ms / avg %.1f ms / max %d ms (jitter %d ms)",
                             rtts.size, minR, avgR, maxR, jitter
                         )
                     )
@@ -793,7 +793,7 @@ class HomeActivity : AppCompatActivity() {
                             appendLine(
                                 String.format(
                                     Locale.US,
-                                    "编码器状态: stream=%d · %.1ffps · %dkbps · isp=%s",
+                                    "Encoder: stream=%d · %.1ffps · %dkbps · isp=%s",
                                     obj.optInt("streaming", 0),
                                     obj.optDouble("fps", 0.0),
                                     obj.optInt("bitrate", 0),
@@ -803,7 +803,7 @@ class HomeActivity : AppCompatActivity() {
                             appendLine(
                                 String.format(
                                     Locale.US,
-                                    "AI 状态: en=%d · model=%s · %.1fms (%.1ffps) · hl=%d",
+                                    "AI status: en=%d · model=%s · %.1fms (%.1ffps) · hl=%d",
                                     obj.optInt("ai_enabled", 0),
                                     obj.optString("model", "-"),
                                     obj.optDouble("infer_ms", 0.0),
@@ -816,9 +816,9 @@ class HomeActivity : AppCompatActivity() {
                         }
                     }
                     if (telem.first) {
-                        append("遥测传感器: ${telem.third}")
+                        append("Telemetry: ${telem.third}")
                     } else {
-                        append("遥测传感器: 未接入或无应答")
+                        append("Telemetry: unavailable or timed out")
                     }
                 }
             }
@@ -858,18 +858,18 @@ class HomeActivity : AppCompatActivity() {
 
     private fun confirmClearAll() {
         AlertDialog.Builder(this)
-            .setTitle("清空本地相册")
-            .setMessage("确定删除所有本地保存的照片、录像及高光索引文件吗？")
-            .setPositiveButton("清空") { _, _ ->
+            .setTitle("Clear local gallery")
+            .setMessage("Delete all locally saved photos, videos and highlight indexes?")
+            .setPositiveButton("Clear") { _, _ ->
                 MediaStoreHelper.getMediaDir(this).listFiles()?.forEach {
                     if (it.isFile) it.delete()
                 }
                 refreshStorageSummary()
                 refreshSettingsStorageBreakdown()
                 reloadGallery()
-                Toast.makeText(this, "已清空本地媒体与高光索引", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Local media and highlight indexes cleared", Toast.LENGTH_SHORT).show()
             }
-            .setNegativeButton("取消", null)
+            .setNegativeButton("Cancel", null)
             .show()
     }
 
@@ -931,14 +931,14 @@ class HomeActivity : AppCompatActivity() {
 
             holder.b.btnDelete.setOnClickListener {
                 AlertDialog.Builder(this@HomeActivity)
-                    .setTitle("删除文件")
-                    .setMessage("确定删除 ${file.name} 吗？")
-                    .setPositiveButton("删除") { _, _ ->
+                    .setTitle("Delete file")
+                    .setMessage("Delete ${file.name}?")
+                    .setPositiveButton("Delete") { _, _ ->
                         if (file.exists()) file.delete()
                         refreshStorageSummary()
                         reloadGallery()
                     }
-                    .setNegativeButton("取消", null)
+                    .setNegativeButton("Cancel", null)
                     .show()
             }
         }
