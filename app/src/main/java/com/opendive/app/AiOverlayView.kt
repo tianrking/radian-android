@@ -10,6 +10,7 @@ import android.graphics.RectF
 import android.text.TextPaint
 import android.text.TextUtils
 import android.util.AttributeSet
+import android.os.SystemClock
 import android.view.View
 import java.util.Locale
 
@@ -92,6 +93,13 @@ class AiOverlayView @JvmOverloads constructor(
 
     private var latestResult: AiFrameResult? = null
     private var lastUpdateMs = 0L
+    private val expireOverlay = object : Runnable {
+        override fun run() {
+            val remaining = OVERLAY_TTL_MS - (SystemClock.uptimeMillis() - lastUpdateMs)
+            if (remaining > 0) postDelayed(this, remaining)
+            else clear()
+        }
+    }
 
     /** Draws open-vocabulary ("Scene search") results; see [ClipSearchRenderer]. */
     val clipRenderer = com.opendive.app.clip.ClipSearchRenderer(resources, density, sp)
@@ -232,19 +240,27 @@ class AiOverlayView @JvmOverloads constructor(
     private val obbPath = Path()
 
     fun updateDetections(result: AiFrameResult?) {
+        if (result == null) {
+            clear()
+            return
+        }
+        if (latestResult == null) postDelayed(expireOverlay, OVERLAY_TTL_MS)
         latestResult = result
-        lastUpdateMs = System.currentTimeMillis()
-        if (result?.isSearch == true) clipRenderer.setResult(result) else clipRenderer.reset()
-        invalidate()
+        lastUpdateMs = SystemClock.uptimeMillis()
+        if (result.isSearch) clipRenderer.setResult(result) else clipRenderer.reset()
+        postInvalidateOnAnimation()
     }
 
     fun clear() {
+        removeCallbacks(expireOverlay)
+        val hadResult = latestResult != null
         latestResult = null
         clipRenderer.reset()
-        invalidate()
+        if (hadResult) postInvalidateOnAnimation()
     }
 
     override fun onDetachedFromWindow() {
+        clear()
         segBitmap?.recycle()
         segBitmap = null
         segBitmapW = 0
@@ -272,7 +288,7 @@ class AiOverlayView @JvmOverloads constructor(
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val res = latestResult ?: return
-        if (System.currentTimeMillis() - lastUpdateMs > 1200L) return
+        if (SystemClock.uptimeMillis() - lastUpdateMs >= OVERLAY_TTL_MS) return
 
         val vw = width.toFloat()
         val vh = height.toFloat()
@@ -1029,6 +1045,7 @@ class AiOverlayView @JvmOverloads constructor(
     }
 
     companion object {
+        private const val OVERLAY_TTL_MS = 1200L
         private val POSE_HEAD_EDGES = arrayOf(
             intArrayOf(0, 1),
             intArrayOf(0, 2),

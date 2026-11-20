@@ -63,6 +63,8 @@ The demuxer feeds the MediaCodec preview and MP4 recorder independently. The pre
 
 OpenRadian 1.4.0 schedules the decoded video on the SurfaceView using the source presentation timestamps. The scheduler targets a 20 ms lead, requests at most 42 ms of future hold, and reanchors after a transport discontinuity or prolonged stall. The recording path keeps its original timestamps.
 
+OpenRadian 1.5.1 renews the AI subscription when opening or recovering preview on cameras that advertise subscription support. It draws overlays on display refresh, updates the AI timing label at most four times per second, and clears old results after 1.2 seconds without a new event. On RV1126B, a deliberately stale subscription recovered in all three trials. The phone logged a fresh hand event 1.18–2.66 seconds after the interruption was triggered.
+
 With a viewfinder open on an ADB-connected phone, sample the video layer's actual presentation times. Compare frame-interval percentiles and counts per refresh cycle on the same phone, camera profile and scene. This tool uses SurfaceFlinger timestamps and measures the display cadence.
 
 ~~~sh

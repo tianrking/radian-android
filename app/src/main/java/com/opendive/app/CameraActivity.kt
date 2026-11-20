@@ -18,6 +18,7 @@ import android.media.MediaMetadataRetriever
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
@@ -75,6 +76,7 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
 
     private var aiEnabled = false
     private var aiModel = ""
+    private var lastAiHudUpdateMs: Long? = null
     private var connectionGeneration = 0
     private var modelSelectionPending = false
     private var modelInventory = emptyMap<String, DeviceModel>()
@@ -880,6 +882,7 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
     }
 
     private fun updateAiUiState() {
+        lastAiHudUpdateMs = null
         val hasAi = modelInventory.isNotEmpty()
         binding.btnAiMode.isEnabled = hasAi || streamClient.hasModelCatalog()
         binding.btnModelCatalog.visibility = if (streamClient.hasModelCatalog()) View.VISIBLE else View.GONE
@@ -1323,6 +1326,7 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
             stopRecordingUi()
         }
         streamClient.stop()
+        binding.aiOverlay.clear()
         clipController.onDisconnected()
         binding.surfaceView.keepScreenOn = false
         binding.tvPlaceholder.visibility = View.VISIBLE
@@ -1340,6 +1344,8 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
                 aiPowerPending = false
                 syncBoardAiConfig(++connectionGeneration)
             }
+        } else if (previousStreamState == OpenDiveStreamClient.State.PLAYING) {
+            binding.aiOverlay.clear()
         }
         previousStreamState = stats.state
         binding.tvMetrics.text = String.format(
@@ -1379,6 +1385,10 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
         }
         if (result.model != aiModel) return
         binding.aiOverlay.updateDetections(result)
+        val now = SystemClock.uptimeMillis()
+        val lastUpdate = lastAiHudUpdateMs
+        if (lastUpdate != null && now - lastUpdate < 250) return
+        lastAiHudUpdateMs = now
         val shortModel = result.modelLabel
         val label = String.format(
             Locale.US,

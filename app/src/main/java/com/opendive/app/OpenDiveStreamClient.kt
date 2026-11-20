@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
+import android.os.SystemClock
 import android.util.Log
 import android.view.Surface
 import org.json.JSONArray
@@ -683,8 +684,7 @@ class OpenDiveStreamClient(
             // Retry START up to 3 times on launch
             for (attempt in 1..3) {
                 if (!running.get()) return
-                val reply = sendAndRecv(csock, addr, "START $videoPort")
-                if (reply != null && reply.startsWith("OK")) {
+                if (startPreviewSession(csock, addr)) {
                     started = true
                     statusMessage = "Connected · waiting for video"
                     break
@@ -696,16 +696,16 @@ class OpenDiveStreamClient(
                 statusMessage = "Waiting for the camera to respond…"
             }
 
-            var lastStatMs = System.currentTimeMillis()
+            var lastStatMs = SystemClock.elapsedRealtime()
             var lastFrames = player.decodedFrames
             var lastBytes = rxBytes.get()
-            var lastPingMs = System.currentTimeMillis()
+            var lastPingMs = lastStatMs
             var staleTicks = 0
             var stalledDecoderTicks = 0
 
             while (running.get()) {
                 Thread.sleep(500)
-                val now = System.currentTimeMillis()
+                val now = SystemClock.elapsedRealtime()
 
                 val curBytesNow = rxBytes.get()
                 if (curBytesNow == lastBytes) {
@@ -715,7 +715,7 @@ class OpenDiveStreamClient(
                         staleTicks = 0
                         currentState = State.CONNECTING
                         statusMessage = "Reconnecting to $boardIp…"
-                        sendAndRecv(csock, addr, "START $videoPort")
+                        startPreviewSession(csock, addr)
                     }
                 } else {
                     staleTicks = 0
@@ -725,7 +725,7 @@ class OpenDiveStreamClient(
                     val pong = sendAndRecv(csock, addr, "PING $videoPort")
                     if (pong == "OK PONG 0") {
                         // Board restarted or timed out: re-send START
-                        sendAndRecv(csock, addr, "START $videoPort")
+                        startPreviewSession(csock, addr)
                     }
                     lastPingMs = now
                 }
@@ -760,6 +760,17 @@ class OpenDiveStreamClient(
                 emitStats(0f, 0)
             }
         }
+    }
+
+    private fun startPreviewSession(socket: DatagramSocket, camera: InetAddress): Boolean {
+        val reply = sendAndRecv(socket, camera, "START $videoPort")
+        if (reply?.startsWith("OK") != true) return false
+        // Video and AI have separate subscribers. START may leave an old AI address in place.
+        if (running.get() && capabilities?.supportsAi("subscribe") == true) {
+            val subscription = sendAndRecv(socket, camera, "AI SUB $aiPort")
+            if (subscription?.startsWith("OK AI SUB") != true) Log.w(TAG, "AI subscription was not acknowledged")
+        }
+        return true
     }
 
     private fun sendControlCommand(ip: String, cmd: String, port: Int = ctrlPort) {
