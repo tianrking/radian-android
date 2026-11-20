@@ -2,13 +2,11 @@
 
 [简体中文](README.zh-CN.md) · [RV1126B model downloads and installation](https://github.com/tianrking/radian-fw-rv1126b/blob/main/docs/models.md)
 
-**Connect to your camera. Frame the shot. Find what’s in it.**
-
 OpenRadian is the Android client for the [Radian device protocol](https://github.com/tianrking/radian-protocol). It connects directly to compatible cameras over the local network for live preview, capture, and on-device AI.
 
-![OpenRadian Android landscape viewfinder with a sea turtle and a search region](docs/images/android-viewfinder.jpg)
+![OpenRadian connected to a KICKPI RV1126B camera at 2560×1440 with the on-device vision panel and YOLO11n active](docs/images/rv1126b-live.jpg)
 
-*Actual Android emulator capture with a synthetic underwater scene and simulated detection data.*
+*OpenRadian 1.3.0 on a physical Android phone, receiving 1440p H.264 over the camera hotspot with YOLO11n running on the board.* [Device screen](docs/images/rv1126b-device.jpg) · [Bench results and reproduction](https://github.com/tianrking/radian-fw-rv1126b/blob/main/docs/benchmark.md)
 
 ## From connection to capture
 
@@ -19,8 +17,6 @@ OpenRadian is the Android client for the [Radian device protocol](https://github
 | Scene search | Choose a preset or enter a phrase. See approximate matching regions when the active model supports a spatial grid. |
 | Gallery | Browse and export photos and clips stored by the app. |
 
-[View the device dashboard](docs/images/android-device.jpg)
-
 ## Try scene search
 
 1. Join your camera’s Wi-Fi, or use **Scan network** when the camera is on your local network.
@@ -29,6 +25,8 @@ OpenRadian is the Android client for the [Radian device protocol](https://github
 4. Return to the viewfinder. Turn on the region overlay to see where a supported camera found a match.
 
 ![OpenRadian search editor with the active sea turtle prompt and its preview region](docs/images/android-search.jpg)
+
+The underwater search example uses a synthetic scene and simulated detections. [Emulator viewfinder example](docs/images/android-viewfinder.jpg)
 
 The interface defaults to English. Search still accepts English and Chinese phrases. The phone translates Chinese queries with OPUS-MT, encodes the English phrase with MobileCLIP, and syncs the embedding to the camera. View the English description in the editor. The camera applies the similarity threshold and reports up to five matches per inference. Spatial regions are coarse and model-dependent. The camera’s preset vocabulary is also available.
 
@@ -45,7 +43,18 @@ If Android asks whether to stay connected to a camera hotspot without internet a
 
 To connect directly to RV1126B, join the board hotspot from **Wi-Fi settings**, select the RV1126B hardware profile or scan the network, then tap **Open viewfinder**. For either board, enter its actual IPv4 address in Settings when connecting over a shared LAN. The camera supports a single UDP preview destination. Close another UDP viewfinder before connecting this app.
 
-The KICKPI K12S-C single-hotspot bench test exercised 1080p30 preview, photo capture, MP4 recording, and automatic preview recovery. The phone received YOLO11n and MobileCLIP inference events. Other models appear when the board advertises them.
+### Preview and recording
+
+| Code | Responsibility |
+| --- | --- |
+| `WifiNetworkBinder`, `HomeActivity` | Keep camera traffic on Wi-Fi and discover devices on the local IPv4 subnet |
+| `OpenDiveStreamClient`, `DeviceCapabilities` | Negotiate preview and AI features, maintain the session and receive video and AI UDP |
+| `TsDemuxer`, `PreviewFrameQueue`, `H264HardwarePlayer` | Extract H.264 access units, bound pending frames, and decode with MediaCodec |
+| `Mp4Recorder`, `MediaStoreHelper` | Write recordings and manage clips and photos |
+
+The demuxer feeds the MediaCodec preview and MP4 recorder independently. The preview queues up to four access units. If the queue fills, it discards the pending reference chain and resumes on a fresh IDR. The metrics row shows TS continuity gaps and queue drops separately. The Android overlay keeps the latest result when the UI is busy. The AI panel displays measured inference time, and available models and controls come from the camera.
+
+On the K12S-C hotspot, an Android 13 phone averaged 29.86 decoded fps over 140.7 seconds at 2560×1440, with zero TS continuity gaps and zero local queue drops. The phone received on-board YOLO11n results and saved a 1440p JPEG and H.264 MP4 in the same session. [Test conditions and results](https://github.com/tianrking/radian-fw-rv1126b/blob/main/docs/benchmark.md)
 
 ## Build
 

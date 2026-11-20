@@ -910,8 +910,6 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
         }
 
         val fastSel = (aiPowerMode == "ai")
-        binding.btnAiSpeedFast.text = if (isClip) "Performance" else "Performance (15 fps)"
-        binding.btnAiSpeedEco.text = if (isClip) "Eco" else "Eco (5 fps)"
         binding.btnAiSpeedFast.backgroundTintList = if (fastSel) activeBg else inactiveBg
         binding.btnAiSpeedFast.setTextColor(if (fastSel) Color.WHITE else Color.parseColor("#8B949E"))
         binding.btnAiSpeedEco.backgroundTintList = if (!fastSel) activeBg else inactiveBg
@@ -924,21 +922,17 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
             btn.setTextColor(if (sel) Color.WHITE else Color.parseColor("#8B949E"))
         }
 
-        val modelCn = aiModelFullName(aiModel)
-        val speedCn = when {
-            aiPowerMode == "eco" -> if (isClip) "Eco" else "Eco (5 fps)"
-            isClip -> "Performance"
-            else -> "Performance (15 fps)"
-        }
+        val modelName = aiModelFullName(aiModel)
+        val speedName = if (fastSel) "Performance" else "Eco"
 
         if (aiEnabled) {
-            binding.tvAiPanelStatus.text = "Active · $modelCn · $speedCn"
+            binding.tvAiPanelStatus.text = "Active · $modelName · $speedName"
             binding.tvAiPanelStatus.setTextColor(Color.parseColor("#30D158"))
             val shortModel = aiModelShortName(aiModel)
             binding.btnAiMode.text = "AI: $shortModel"
             binding.btnAiMode.setTextColor(Color.parseColor("#30D158"))
         } else {
-            binding.tvAiPanelStatus.text = "Off · $modelCn"
+            binding.tvAiPanelStatus.text = "Off · $modelName"
             binding.tvAiPanelStatus.setTextColor(Color.parseColor("#8B949E"))
             binding.btnAiMode.text = "AI: Off"
             binding.btnAiMode.setTextColor(Color.parseColor("#8B949E"))
@@ -1376,12 +1370,13 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
         previousStreamState = stats.state
         binding.tvMetrics.text = String.format(
             Locale.US,
-            "%dx%d · %.1f fps · %d kbps · Lost %d",
+            "%dx%d · %.1f fps · %.1f Mbps\nLost %d · Queue drops %d",
             videoWidth,
             videoHeight,
             stats.fps,
-            stats.bitrateKbps,
-            stats.lostPackets
+            stats.bitrateKbps / 1000f,
+            stats.lostPackets,
+            stats.previewDrops
         )
 
         val dotRes = when (stats.state) {
@@ -1410,13 +1405,13 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
         }
         binding.aiOverlay.updateDetections(result)
         val shortModel = aiModelShortName(result.model)
-        binding.btnAiMode.text = String.format(
+        val label = String.format(
             Locale.US,
             "AI:%s %.0fms",
             shortModel,
             result.inferMs
         )
-        binding.btnAiMode.setTextColor(Color.parseColor("#30D158"))
+        if (binding.btnAiMode.text != label) binding.btnAiMode.text = label
     }
 
     override fun onVideoSizeChanged(width: Int, height: Int) {

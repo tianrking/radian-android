@@ -176,7 +176,7 @@ class TsDemuxer(
 
         fun containsKeyNal(data: ByteArray, len: Int): Boolean {
             var i = 0
-            while (i + 4 < len) {
+            while (i + 3 < len) {
                 if (data[i] == 0.toByte() && data[i + 1] == 0.toByte()) {
                     val sc = when {
                         data[i + 2] == 1.toByte() -> 3
@@ -185,7 +185,7 @@ class TsDemuxer(
                     }
                     if (sc > 0 && i + sc < len) {
                         val nalType = data[i + sc].toInt() and 0x1F
-                        if (nalType == 5 || nalType == 7) return true
+                        if (nalType == 5) return true
                         i += sc
                     }
                 }

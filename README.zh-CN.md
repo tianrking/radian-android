@@ -4,11 +4,15 @@
 
 OpenRadian 是 Radian 相机的 Android 客户端。手机直接访问相机预览、拍照、录制 MP4，并接收板端推理结果。
 
+![OpenRadian 连接 RV1126B，1440p 取景与板端 YOLO11n 同时运行](docs/images/rv1126b-live.jpg)
+
+*OpenRadian 1.3.0 真机截图。画面由 K12S-C 的 IMX415 经 MPP 编码，通过相机热点实时传给手机。YOLO11n 在板端运行。* [设备页截图](docs/images/rv1126b-device.jpg) · [实机数据与复测](https://github.com/tianrking/radian-fw-rv1126b/blob/main/docs/benchmark.md)
+
 ## 手机怎么连接
 
 | 相机 | 默认热点地址 | 支持 |
 | --- | --- | --- |
-| KICKPI K12S-C / RV1126B / IMX415 | `10.42.0.1` | OpenRadian 1.2.0、Radian 1.2 发现和控制、硬解取景 |
+| KICKPI K12S-C / RV1126B / IMX415 | `10.42.0.1` | Radian 1.2 发现和控制、硬解取景、板端 AI |
 | LicheeRV Nano / SG2002 | `192.168.88.1` | 既有设备配置与旧版 AI 清单查询 |
 
 1. 在 **Wi-Fi settings** 中连接相机热点。Android 提示热点没有互联网时选择继续使用。
@@ -16,6 +20,17 @@ OpenRadian 是 Radian 相机的 Android 客户端。手机直接访问相机预�
 3. 点击 **Open viewfinder**。打开 AI 区域、选模型并开启推理。可选模型和相机控制以板卡的 `GET_CAPS` 为准。
 
 遇到视频未进入播放时，确认手机能访问板卡 IP，并退出另一台客户端上的 UDP 取景。参考固件同时向一个 UDP 视频接收端推流。手机断线或板端视频服务恢复后，App 会尝试自动接回。
+
+## 代码架构
+
+| 模块 | 职责 |
+| --- | --- |
+| `WifiNetworkBinder`、`HomeActivity` | 将相机流量绑定到 Wi-Fi，发现同一 IPv4 网段的设备 |
+| `OpenDiveStreamClient`、`DeviceCapabilities` | 读取设备能力，维持预览会话，接收视频与 AI 事件 |
+| `TsDemuxer`、`PreviewFrameQueue`、`H264HardwarePlayer` | 提取 H.264 访问单元，控制待解码帧，交给 MediaCodec |
+| `Mp4Recorder`、`MediaStoreHelper` | 写入 MP4、管理录像和照片 |
+
+取景和录制各自接收 TS 解复用后的访问单元。OpenRadian 1.3.0 的取景队列最多积压四帧。队列过载时丢弃旧参考链并等待新的 IDR 继续播放。取景器分别显示 TS 连续计数缺口（**Lost**）和解码队列丢帧（**Queue drops**）。AI 叠加层在界面繁忙时保留最新结果，AI 面板显示实测推理耗时。
 
 ## 模型装在哪
 
@@ -35,4 +50,4 @@ Windows 可从 PowerShell 执行相同命令。若命令行找不到 Gradle，�
 
 ## 实机验收范围
 
-K12S-C 已验证单热点 1080p30 UDP 取景、拍照、MP4 录像和视频服务恢复后的自动复播。YOLO11n 与 MobileCLIP 已验证推理事件到达手机。其它模型根据相机能力动态显示。
+K12S-C 参考板与 Android 13 手机通过相机单热点联调。2560×1440 取景采样 140.7 秒，平均 29.86 fps，TS 连续计数缺口与解码队列丢帧均为 0。同一会话收到板端 YOLO11n 结果，并保存了 1440p JPEG 和 H.264 MP4。[实机数据与复测指令](https://github.com/tianrking/radian-fw-rv1126b/blob/main/docs/benchmark.md)

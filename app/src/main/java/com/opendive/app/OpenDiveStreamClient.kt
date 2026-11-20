@@ -18,6 +18,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Manages the UDP control channel (port 8556), 2s keepalive heartbeat,
@@ -40,6 +41,7 @@ class OpenDiveStreamClient(
         val bitrateKbps: Int,
         val totalPackets: Long,
         val lostPackets: Long,
+        val previewDrops: Long,
         val message: String
     )
 
@@ -52,12 +54,17 @@ class OpenDiveStreamClient(
     private val mainHandler = Handler(Looper.getMainLooper())
     private val wifiBinder = WifiNetworkBinder(context.applicationContext)
     private val recorder = Mp4Recorder(1280, 720)
-    private val player = H264HardwarePlayer(1280, 720) { w, h ->
+    private val player = H264HardwarePlayer(1280, 720, onKeyframeNeeded = ::requestIdrThrottled) { w, h ->
         recorder.updateVideoSize(w, h)
         mainHandler.post { listener.onVideoSizeChanged(w, h) }
     }
 
     private val running = AtomicBoolean(false)
+    private val pendingAiOverlay = AtomicReference<AiFrameResult?>(null)
+    private val showLatestAiOverlay = Runnable {
+        val result = pendingAiOverlay.getAndSet(null)
+        if (result != null && running.get()) listener.onAiDetections(result)
+    }
     private var ctrlSocket: DatagramSocket? = null
     private var videoSocket: DatagramSocket? = null
     private var aiSocket: DatagramSocket? = null
@@ -239,6 +246,8 @@ class OpenDiveStreamClient(
         rxThread = null
         hbThread = null
         aiThread = null
+        pendingAiOverlay.set(null)
+        mainHandler.removeCallbacks(showLatestAiOverlay)
 
         // Wait for the old control loop before sending STOP. A subsequent START
         // waits for this request so it cannot tear down the replacement session.
@@ -544,7 +553,9 @@ class OpenDiveStreamClient(
                         val segInfo = if (segMask != null) " seg=${segMask.width}x${segMask.height}" else ""
                         Log.i(TAG, "AI RX 8557: model=$model infer=${inferMs}ms dets=${dets.size}$segInfo")
                     }
-                    mainHandler.post { listener.onAiDetections(res) }
+                    if (pendingAiOverlay.getAndSet(res) == null) {
+                        mainHandler.post(showLatestAiOverlay)
+                    }
                 } catch (_: SocketTimeoutException) {
                 } catch (_: Exception) {
                 }
@@ -756,11 +767,12 @@ class OpenDiveStreamClient(
             bitrateKbps = kbps,
             totalPackets = demuxer.totalPackets,
             lostPackets = demuxer.lostPackets,
+            previewDrops = player.droppedForBackpressure,
             message = if (state == State.PLAYING) "Live over UDP" else statusMessage
         )
         if (Log.isLoggable(TAG, Log.DEBUG)) {
             Log.d(TAG, "Preview state=${stats.state} fps=${stats.fps} kbps=${stats.bitrateKbps} " +
-                "ts=${stats.totalPackets} lost=${stats.lostPackets}")
+                "ts=${stats.totalPackets} lost=${stats.lostPackets} previewDrops=${stats.previewDrops}")
         }
         mainHandler.post {
             listener.onStatsUpdated(stats)

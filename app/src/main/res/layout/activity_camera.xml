@@ -165,17 +165,17 @@
             android:textStyle="bold"
             android:visibility="gone" />
 
-        <View
-            android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_weight="1" />
-
         <TextView
             android:id="@+id/tvMetrics"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginHorizontal="6dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
             android:fontFamily="monospace"
-            android:text="720P · 0.0 fps · 0 kbps · Lost 0"
+            android:gravity="end"
+            android:maxLines="2"
+            android:text="1280x720 · 0.0 fps · 0.0 Mbps&#10;Lost 0 · Queue drops 0"
             android:textColor="#C9D1D9"
             android:textSize="11sp" />
 
@@ -1349,7 +1349,7 @@
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:paddingHorizontal="4dp"
-                    android:text="Performance (15 fps)"
+                    android:text="Performance"
                     android:textColor="#E6EDF3"
                     android:textSize="11sp" />
 
@@ -1363,7 +1363,7 @@
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:paddingHorizontal="4dp"
-                    android:text="Eco (5 fps)"
+                    android:text="Eco"
                     android:textColor="#E6EDF3"
                     android:textSize="11sp" />
             </LinearLayout>

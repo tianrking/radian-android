@@ -7,8 +7,6 @@ import android.os.Process
 import android.util.Log
 import android.view.Surface
 import java.nio.ByteBuffer
-import java.util.concurrent.ArrayBlockingQueue
-import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Low-latency hardware H.264 decoder backed by Android MediaCodec.
@@ -18,21 +16,15 @@ import java.util.concurrent.atomic.AtomicLong
 class H264HardwarePlayer(
     private val width: Int = 1280,
     private val height: Int = 720,
+    private val onKeyframeNeeded: (() -> Unit)? = null,
     private val onVideoSizeChanged: ((Int, Int) -> Unit)? = null
 ) {
-    private data class EncodedFrame(
-        val data: ByteArray,
-        val isKeyFrame: Boolean,
-        val ptsUs: Long,
-        val epoch: Long
-    )
-
     private val lifecycleLock = Any()
     private val codecStateLock = Object()
-    private val queueDropLock = Any()
+    private val frameQueue = PreviewFrameQueue()
 
-    private val frameQueue = ArrayBlockingQueue<EncodedFrame>(8)
-    private val lossEpoch = AtomicLong(0L)
+    val droppedForBackpressure: Long
+        get() = frameQueue.droppedForBackpressure
 
     @Volatile
     private var workersRunning = false
@@ -84,11 +76,11 @@ class H264HardwarePlayer(
     fun reset() {
         synchronized(lifecycleLock) {
             stopWorkersLocked()
-            frameQueue.clear()
+            frameQueue.reset()
             decodedFrames = 0
             basePtsUs = -1L
             lastQueuedPtsUs = -1L
-            activeEpoch = lossEpoch.get()
+            activeEpoch = frameQueue.epoch
             waitingForIdr = true
         }
     }
@@ -107,32 +99,13 @@ class H264HardwarePlayer(
         }
         if (!workersRunning) return
 
-        val copy = data.copyOf(length)
-        val frame = EncodedFrame(copy, isKeyFrame, ptsUs, lossEpoch.get())
-        if (!frameQueue.offer(frame)) {
-            synchronized(queueDropLock) {
-                if (!frameQueue.offer(frame)) {
-                    val iter = frameQueue.iterator()
-                    var droppedNonKey = false
-                    while (iter.hasNext()) {
-                        if (!iter.next().isKeyFrame) {
-                            iter.remove()
-                            droppedNonKey = true
-                            break
-                        }
-                    }
-                    if (!droppedNonKey && isKeyFrame) {
-                        frameQueue.poll()
-                    }
-                    frameQueue.offer(frame)
-                }
-            }
+        if (frameQueue.offer(data, length, isKeyFrame, ptsUs)) {
+            onKeyframeNeeded?.invoke()
         }
     }
 
     fun notifyPacketLoss() {
-        lossEpoch.incrementAndGet()
-        waitingForIdr = true
+        frameQueue.invalidate()
     }
 
     private fun ensureWorkersStartedLocked() {
@@ -155,7 +128,7 @@ class H264HardwarePlayer(
         decOutThread = null
         inT?.interrupt()
         outT?.interrupt()
-        frameQueue.clear()
+        frameQueue.invalidate()
         try {
             inT?.join(1000L)
         } catch (_: InterruptedException) {
@@ -178,6 +151,7 @@ class H264HardwarePlayer(
             }
 
             if (!workersRunning) break
+            if (frame.epoch != frameQueue.epoch) continue
             val activeSurface = surface
             if (activeSurface == null || !activeSurface.isValid) {
                 waitingForIdr = true
@@ -227,14 +201,15 @@ class H264HardwarePlayer(
 
                 if (inIdx >= 0) {
                     val inBuf = mc.getInputBuffer(inIdx)
-                    if (inBuf == null) {
-                        waitingForIdr = true
+                    if (inBuf == null || frame.epoch != frameQueue.epoch) {
+                        mc.queueInputBuffer(inIdx, 0, 0, submitPtsUs, 0)
+                        if (inBuf == null) waitForNextKeyframe()
                     } else {
                         inBuf.clear()
                         if (frame.data.size > inBuf.capacity()) {
                             Log.w(TAG, "Frame too large (${frame.data.size} > ${inBuf.capacity()}), dropping")
                             mc.queueInputBuffer(inIdx, 0, 0, submitPtsUs, 0)
-                            waitingForIdr = true
+                            waitForNextKeyframe()
                         } else {
                             inBuf.put(frame.data, 0, frame.data.size)
                             val flags = if (frame.isKeyFrame) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0
@@ -244,7 +219,7 @@ class H264HardwarePlayer(
                     }
                 } else {
                     // Input queue full: drop frame and wait for next IDR to prevent latency buildup
-                    waitingForIdr = true
+                    waitForNextKeyframe()
                 }
             } catch (e: Exception) {
                 if (workersRunning && codecReady) {
@@ -257,8 +232,14 @@ class H264HardwarePlayer(
 
             if (codecBroken) {
                 releaseCodecSafely()
+                waitForNextKeyframe()
             }
         }
+    }
+
+    private fun waitForNextKeyframe() {
+        waitingForIdr = true
+        if (workersRunning) onKeyframeNeeded?.invoke()
     }
 
     private fun runDecoderOutputLoop() {
