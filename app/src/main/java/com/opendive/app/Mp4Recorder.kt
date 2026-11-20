@@ -30,6 +30,15 @@ class Mp4Recorder(
 
     fun getOutputFile(): File? = synchronized(lock) { outputFile }
 
+    /** Current position on the written MP4 timeline, unavailable while waiting for a keyframe. */
+    fun highlightPositionSeconds(): Int? = synchronized(lock) {
+        if (recording && !waitingForIdr && lastWrittenPtsUs >= 0L) {
+            (lastWrittenPtsUs / 1_000_000L).toInt()
+        } else {
+            null
+        }
+    }
+
     fun updateVideoSize(w: Int, h: Int) {
         synchronized(lock) {
             if (w > 0 && h > 0 && !muxerStarted) {

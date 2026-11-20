@@ -37,7 +37,7 @@ OpenRadian 1.5 已在 RV1126B 和使用自定义模型 ID 的协议模拟设备�
 
 [Android 13 真机截图](docs/images/underwater-white-balance.jpg) · [美国 NOAA 水下样片](https://commons.wikimedia.org/wiki/File:NOAA_scuba_diver_surveying_bleached_corals.jpg)
 
-预览和 JPEG 导出共用同一色彩矩阵。用真机对 NOAA 样片取样、对比、导出后，副本保留 960 × 632，原图 SHA-256 与导出前一致。实时取景和 MP4 采用相机当前色彩设置。录像高光标记来自录制期间收到的检测事件，没有标记时也可手动导出 15 秒片段。
+预览和 JPEG 导出共用同一色彩矩阵。用真机对 NOAA 样片取样、对比、导出后，副本保留 960 × 632，原图 SHA-256 与导出前一致。实时取景和 MP4 采用相机当前色彩设置。录像高光以收到检测事件时最新写入的 MP4 视频帧作为跳转位置，没有标记时也可手动导出 15 秒片段。
 
 ## 代码架构
 

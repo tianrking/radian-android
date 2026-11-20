@@ -14,7 +14,6 @@ import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
 import java.net.SocketTimeoutException
-import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -84,9 +83,8 @@ class OpenDiveStreamClient(
     private val rxBytes = AtomicLong(0)
     private val lastIdrReqMs = AtomicLong(0)
     private var lastAiLogMs = 0L
-    @Volatile
-    private var recStartMs = 0L
-    private val recordedHighlights = CopyOnWriteArrayList<AiHighlight>()
+    private val recordingHighlightsLock = Any()
+    private val recordedHighlights = ArrayList<AiHighlight>()
 
     @Volatile
     private var currentState = State.IDLE
@@ -111,22 +109,23 @@ class OpenDiveStreamClient(
 
     fun startRecording(outputFile: File) {
         if (!running.get()) return
-        recStartMs = SystemClock.elapsedRealtime()
-        recordedHighlights.clear()
-        recorder.start(outputFile)
+        synchronized(recordingHighlightsLock) {
+            if (recorder.isRecording()) return
+            recordedHighlights.clear()
+            recorder.start(outputFile)
+        }
         requestIdr()
     }
 
-    fun stopRecording(): File? {
+    fun stopRecording(): File? = synchronized(recordingHighlightsLock) {
+        if (!recorder.isRecording()) return@synchronized null
         val file = recorder.stop()
-        if (file != null && file.exists()) {
+        if (file != null && file.exists() && recordedHighlights.isNotEmpty()) {
             val sidecar = File(file.parentFile, "${file.name}.highlights.json")
-            val snapshot = ArrayList(recordedHighlights)
-            if (snapshot.isNotEmpty()) {
-                writeHighlightsSidecar(sidecar, snapshot)
-            }
+            writeHighlightsSidecar(sidecar, recordedHighlights)
         }
-        return file
+        recordedHighlights.clear()
+        file
     }
 
     private fun writeHighlightsSidecar(sidecar: File, list: List<AiHighlight>) {
@@ -225,7 +224,7 @@ class OpenDiveStreamClient(
             sendControlCommand(ip, "STOP", port)
         }, "LicheeStopCmd").apply { start() }
         player.reset()
-        recorder.stop()
+        stopRecording()
         emitStats(0f, 0)
     }
 
@@ -527,14 +526,13 @@ class OpenDiveStreamClient(
                     val res = AiFrameResult(model, w, h, inferMs, dets, segMask,
                         descriptor.task, descriptor.label)
                     val now = System.currentTimeMillis()
-                    if (recorder.isRecording() && dets.isNotEmpty()) {
-                        val relSec = ((SystemClock.elapsedRealtime() - recStartMs) / 1000L).toInt().coerceAtLeast(0)
-                        for (d in dets) {
-                            if (d.score >= 0.45f && d.label.isNotBlank()) {
-                                val recent = recordedHighlights.any {
-                                    it.label == d.label && (relSec - it.timestampSec) < 6
-                                }
-                                if (!recent) {
+                    if (dets.isNotEmpty()) {
+                        synchronized(recordingHighlightsLock) {
+                            val relSec = recorder.highlightPositionSeconds() ?: return@synchronized
+                            for (d in dets) {
+                                if (d.score >= 0.45f && d.label.isNotBlank() &&
+                                    recordedHighlights.none { it.label == d.label && (relSec - it.timestampSec) < 6 }
+                                ) {
                                     recordedHighlights.add(AiHighlight(relSec, d.label, d.score))
                                 }
                             }

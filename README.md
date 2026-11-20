@@ -23,7 +23,7 @@ Open a photo in **Gallery**, tap **Sample neutral**, then tap a gray or white su
 
 [Android 13 screenshot](docs/images/underwater-white-balance.jpg) · [NOAA sample photo](https://commons.wikimedia.org/wiki/File:NOAA_scuba_diver_surveying_bleached_corals.jpg)
 
-The same color matrix drives the preview and JPEG export. On a physical Android 13 phone the sample exported at the source resolution, 960 × 632, and the source SHA-256 matched before and after export. Live preview and MP4 recording use the camera's active color settings. Video highlight markers come from detection events recorded during the clip. Manual 15-second export is available without markers.
+The same color matrix drives the preview and JPEG export. On a physical Android 13 phone the sample exported at the source resolution, 960 × 632, and the source SHA-256 matched before and after export. Live preview and MP4 recording use the camera's active color settings. Video highlight markers from detection events use the latest frame written to the MP4 as their playback position. Manual 15-second export is available without markers.
 
 ## Try scene search
 

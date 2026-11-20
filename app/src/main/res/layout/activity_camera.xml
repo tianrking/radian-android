@@ -266,6 +266,7 @@
             android:textStyle="bold" />
 
         <View
+            android:id="@+id/sepPillWb"
             android:layout_width="1dp"
             android:layout_height="12dp"
             android:background="#33FFFFFF" />
@@ -282,6 +283,7 @@
             android:textSize="11sp" />
 
         <View
+            android:id="@+id/sepPillEv"
             android:layout_width="1dp"
             android:layout_height="12dp"
             android:background="#33FFFFFF" />
@@ -298,6 +300,7 @@
             android:textSize="11sp" />
 
         <View
+            android:id="@+id/sepPillShutter"
             android:layout_width="1dp"
             android:layout_height="12dp"
             android:background="#33FFFFFF" />
@@ -314,6 +317,7 @@
             android:textSize="11sp" />
 
         <View
+            android:id="@+id/sepPillIso"
             android:layout_width="1dp"
             android:layout_height="12dp"
             android:background="#33FFFFFF" />
@@ -330,6 +334,7 @@
             android:textSize="11sp" />
 
         <View
+            android:id="@+id/sepPillAqua"
             android:layout_width="1dp"
             android:layout_height="12dp"
             android:background="#33FFFFFF" />

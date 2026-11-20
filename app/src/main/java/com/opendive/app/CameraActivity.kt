@@ -1033,6 +1033,14 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
         for ((control, views) in groups) {
             views.forEach { it.isEnabled = caps?.supports(control) != false }
         }
+        val ispStatus = if (caps?.supports("isp") != false) View.VISIBLE else View.GONE
+        listOf(
+            binding.tvPillWb, binding.tvPillEv, binding.tvPillShutter, binding.tvPillIso,
+            binding.sepPillWb, binding.sepPillEv, binding.sepPillShutter, binding.sepPillIso
+        ).forEach { it.visibility = ispStatus }
+        val aquaStatus = if (caps?.supports("enhance") != false) View.VISIBLE else View.GONE
+        binding.tvPillAqua.visibility = aquaStatus
+        binding.sepPillAqua.visibility = aquaStatus
     }
 
     private fun changeBitrate(kbps: Int) {
