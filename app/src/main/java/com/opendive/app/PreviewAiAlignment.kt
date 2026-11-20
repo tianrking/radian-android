@@ -20,7 +20,7 @@ internal class PreviewAiAlignment<T> {
     }
 
     @Synchronized
-    fun onVideoFrame(pts: Long): Update<T>? {
+    fun onVideoFrame(pts: Long, timely: Boolean = true): Update<T>? {
         if (!timed) return null
 
         var best: Sample<T>? = null
@@ -32,7 +32,7 @@ internal class PreviewAiAlignment<T> {
             val signedAge = age - HALF
             if (signedAge > MAX_AGE) {
                 iterator.remove()
-            } else if (signedAge >= -LEAD && kotlin.math.abs(signedAge) <= bestDistance) {
+            } else if (timely && signedAge >= -LEAD && kotlin.math.abs(signedAge) <= bestDistance) {
                 best = sample
                 bestDistance = kotlin.math.abs(signedAge)
             }

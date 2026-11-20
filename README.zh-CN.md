@@ -41,7 +41,7 @@ OpenRadian 1.5 已在 RV1126B 和使用自定义模型 ID 的协议模拟设备�
 
 ## 手势骨架对齐
 
-OpenRadian 1.6.1 会把手势骨架与解码画面按 PTS 匹配。相机通过 `frame_pts_90k` 提供采集时间，骨架坐标以可见预览为准。旧版相机仍能发送无 PTS 的事件。 [RV1126B 裁切和时间戳实测](https://github.com/tianrking/radian-fw-rv1126b/blob/main/docs/gesture-alignment.md)
+OpenRadian 1.6.1 使用解码器报告的已渲染帧 PTS 匹配手势骨架。相机通过 `frame_pts_90k` 提供采集时间，骨架坐标以可见预览为准。缺少相近结果或渲染回调迟到时，应用清除骨架。旧版相机仍能发送无 PTS 的事件。 [RV1126B 裁切和时间戳实测](https://github.com/tianrking/radian-fw-rv1126b/blob/main/docs/gesture-alignment.md)
 
 ## 代码架构
 

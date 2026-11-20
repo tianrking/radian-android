@@ -27,7 +27,7 @@ The same color matrix drives the preview and JPEG export. On a physical Android 
 
 ## Hand skeleton alignment
 
-OpenRadian 1.6.1 aligns the hand skeleton with the decoded video PTS on cameras that publish `frame_pts_90k`. The camera supplies the coordinates in the visible preview frame. Older cameras without the timestamp can continue sending untimed events. [RV1126B crop and timestamp measurements](https://github.com/tianrking/radian-fw-rv1126b/blob/main/docs/gesture-alignment.md)
+OpenRadian 1.6.1 aligns the hand skeleton with the PTS reported by the decoder when a frame is rendered. The camera supplies the coordinates in the visible preview frame and publishes the capture timestamp as `frame_pts_90k`. The app clears the skeleton when it lacks a nearby result or the render callback arrives late. Older cameras can continue sending untimed events. [RV1126B crop and timestamp measurements](https://github.com/tianrking/radian-fw-rv1126b/blob/main/docs/gesture-alignment.md)
 
 ## Try scene search
 

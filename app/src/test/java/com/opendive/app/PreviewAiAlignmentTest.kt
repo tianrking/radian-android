@@ -44,4 +44,15 @@ class PreviewAiAlignmentTest {
         assertNull(alignment.onVideoFrame(15))
         assertTrue(alignment.offer(null, "legacy after reconnect"))
     }
+
+    @Test
+    fun delayedDecoderCallbackClearsAnOtherwiseMatchableOverlay() {
+        alignment.offer(90_000, "left")
+        alignment.offer(93_000, "right")
+        assertEquals("left", alignment.onVideoFrame(90_000)?.result)
+        val clear = alignment.onVideoFrame(93_000, timely = false)
+        assertNotNull(clear)
+        assertNull(clear?.result)
+        assertEquals("right", alignment.onVideoFrame(93_000)?.result)
+    }
 }

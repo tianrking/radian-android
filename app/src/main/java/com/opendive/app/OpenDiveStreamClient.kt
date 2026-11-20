@@ -56,14 +56,13 @@ class OpenDiveStreamClient(
     private val wifiBinder = WifiNetworkBinder(context.applicationContext)
     private val recorder = Mp4Recorder(1280, 720)
     private val player = H264HardwarePlayer(1280, 720, onKeyframeNeeded = ::requestIdrThrottled,
-        onFrameScheduled = ::scheduleAiOverlay) { w, h ->
+        onFrameRendered = ::onVideoFrameRendered) { w, h ->
         recorder.updateVideoSize(w, h)
         mainHandler.post { listener.onVideoSizeChanged(w, h) }
     }
 
     private val running = AtomicBoolean(false)
     private val alignment = PreviewAiAlignment<AiFrameResult>()
-    private val alignedOverlayToken = Any()
     private var alignmentModel: String? = null
     private val pendingAiOverlay = AtomicReference<AiFrameResult?>(null)
     private val showLatestAiOverlay = Runnable {
@@ -71,17 +70,14 @@ class OpenDiveStreamClient(
         if (result != null && running.get()) listener.onAiDetections(result)
     }
 
-    private fun scheduleAiOverlay(pts: Long, renderAtNs: Long) {
+    private fun onVideoFrameRendered(pts: Long, timely: Boolean) {
+        if (!running.get()) return
         val (model, update) = synchronized(alignment) {
             val model = alignmentModel ?: return
-            model to (alignment.onVideoFrame(pts) ?: return)
+            model to (alignment.onVideoFrame(pts, timely) ?: return)
         }
-        mainHandler.postAtTime({
-            if (running.get() && synchronized(alignment) { alignmentModel == model }) {
-                val result = update.result
-                if (result == null) listener.onAiOverlayCleared(model) else listener.onAiDetections(result)
-            }
-        }, alignedOverlayToken, renderAtNs / 1_000_000)
+        val result = update.result
+        if (result == null) listener.onAiOverlayCleared(model) else listener.onAiDetections(result)
     }
 
     private fun offerAiOverlay(result: AiFrameResult) {
@@ -89,7 +85,6 @@ class OpenDiveStreamClient(
             if (alignmentModel != result.model) {
                 alignmentModel = result.model
                 alignment.reset()
-                mainHandler.removeCallbacksAndMessages(alignedOverlayToken)
             }
             alignment.offer(result.framePts90k, result)
         }
@@ -251,7 +246,6 @@ class OpenDiveStreamClient(
             alignmentModel = null
             alignment.reset()
         }
-        mainHandler.removeCallbacksAndMessages(alignedOverlayToken)
 
         // Wait for the old control loop before sending STOP. A subsequent START
         // waits for this request so it cannot tear down the replacement session.

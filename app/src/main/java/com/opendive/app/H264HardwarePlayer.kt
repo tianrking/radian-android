@@ -3,6 +3,8 @@ package com.opendive.app
 import android.media.MediaCodec
 import android.media.MediaFormat
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.Process
 import android.util.Log
 import android.view.Surface
@@ -17,7 +19,7 @@ class H264HardwarePlayer(
     private val width: Int = 1280,
     private val height: Int = 720,
     private val onKeyframeNeeded: (() -> Unit)? = null,
-    private val onFrameScheduled: ((Long, Long) -> Unit)? = null,
+    private val onFrameRendered: ((Long, Boolean) -> Unit)? = null,
     private val onVideoSizeChanged: ((Int, Int) -> Unit)? = null
 ) {
     private val lifecycleLock = Any()
@@ -33,6 +35,7 @@ class H264HardwarePlayer(
     private var decInThread: Thread? = null
     private var decOutThread: Thread? = null
 
+    @Volatile
     private var codec: MediaCodec? = null
     @Volatile
     private var surface: Surface? = null
@@ -216,7 +219,7 @@ class H264HardwarePlayer(
                         } else {
                             inBuf.put(frame.data, 0, frame.data.size)
                             val flags = if (frame.isKeyFrame) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0
-                            if (onFrameScheduled != null && frame.ptsUs >= 0) synchronized(sourcePts) {
+                            if (onFrameRendered != null && frame.ptsUs >= 0) synchronized(sourcePts) {
                                 if (sourcePts.size == 64) sourcePts.remove(sourcePts.keys.first())
                                 sourcePts[submitPtsUs] = (frame.ptsUs * 90L + 500L) / 1000L
                             }
@@ -271,9 +274,7 @@ class H264HardwarePlayer(
                                 presentedEpoch = epoch
                             }
                             val renderAt = presentation.renderAtNs(bufferInfo.presentationTimeUs, System.nanoTime())
-                            val pts = synchronized(sourcePts) { sourcePts.remove(bufferInfo.presentationTimeUs) }
                             mc.releaseOutputBuffer(outIdx, renderAt)
-                            if (pts != null) onFrameScheduled?.invoke(pts, renderAt)
                             decodedFrames++
                         } else {
                             mc.releaseOutputBuffer(outIdx, false)
@@ -416,6 +417,19 @@ class H264HardwarePlayer(
 
                 val mc = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
                 mc.configure(format, targetSurface, null, 0)
+                if (onFrameRendered != null) {
+                    synchronized(sourcePts) { sourcePts.clear() }
+                    mc.setOnFrameRenderedListener({ sender, ptsUs, renderedAtNs ->
+                        if (sender === codec && workersRunning && surface?.isValid == true) {
+                            val pts = synchronized(sourcePts) { sourcePts.remove(ptsUs) }
+                            if (pts != null) {
+                                // Android may deliver frame callbacks in a batch after rendering.
+                                val timely = System.nanoTime() - renderedAtNs <= 35_000_000L
+                                onFrameRendered.invoke(pts, timely)
+                            }
+                        }
+                    }, Handler(Looper.getMainLooper()))
+                }
                 mc.start()
                 codec = mc
                 configured = true
