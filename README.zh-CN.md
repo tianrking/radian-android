@@ -39,6 +39,10 @@ OpenRadian 1.5 已在 RV1126B 和使用自定义模型 ID 的协议模拟设备�
 
 预览和 JPEG 导出共用同一色彩矩阵。用真机对 NOAA 样片取样、对比、导出后，副本保留 960 × 632，原图 SHA-256 与导出前一致。实时取景和 MP4 采用相机当前色彩设置。录像高光以收到检测事件时最新写入的 MP4 视频帧作为跳转位置，没有标记时也可手动导出 15 秒片段。
 
+## 手势骨架对齐
+
+OpenRadian 1.6.1 会把手势骨架与解码画面按 PTS 匹配。相机通过 `frame_pts_90k` 提供采集时间，骨架坐标以可见预览为准。旧版相机仍能发送无 PTS 的事件。 [RV1126B 裁切和时间戳实测](https://github.com/tianrking/radian-fw-rv1126b/blob/main/docs/gesture-alignment.md)
+
 ## 代码架构
 
 | 模块 | 职责 |

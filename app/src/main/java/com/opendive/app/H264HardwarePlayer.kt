@@ -17,11 +17,13 @@ class H264HardwarePlayer(
     private val width: Int = 1280,
     private val height: Int = 720,
     private val onKeyframeNeeded: (() -> Unit)? = null,
+    private val onFrameScheduled: ((Long, Long) -> Unit)? = null,
     private val onVideoSizeChanged: ((Int, Int) -> Unit)? = null
 ) {
     private val lifecycleLock = Any()
     private val codecStateLock = Object()
     private val frameQueue = PreviewFrameQueue()
+    private val sourcePts = LinkedHashMap<Long, Long>()
 
     val droppedForBackpressure: Long
         get() = frameQueue.droppedForBackpressure
@@ -77,6 +79,7 @@ class H264HardwarePlayer(
         synchronized(lifecycleLock) {
             stopWorkersLocked()
             frameQueue.reset()
+            synchronized(sourcePts) { sourcePts.clear() }
             decodedFrames = 0
             basePtsUs = -1L
             lastQueuedPtsUs = -1L
@@ -213,6 +216,10 @@ class H264HardwarePlayer(
                         } else {
                             inBuf.put(frame.data, 0, frame.data.size)
                             val flags = if (frame.isKeyFrame) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0
+                            if (onFrameScheduled != null && frame.ptsUs >= 0) synchronized(sourcePts) {
+                                if (sourcePts.size == 64) sourcePts.remove(sourcePts.keys.first())
+                                sourcePts[submitPtsUs] = (frame.ptsUs * 90L + 500L) / 1000L
+                            }
                             mc.queueInputBuffer(inIdx, 0, frame.data.size, submitPtsUs, flags)
                             lastQueuedPtsUs = submitPtsUs
                         }
@@ -264,7 +271,9 @@ class H264HardwarePlayer(
                                 presentedEpoch = epoch
                             }
                             val renderAt = presentation.renderAtNs(bufferInfo.presentationTimeUs, System.nanoTime())
+                            val pts = synchronized(sourcePts) { sourcePts.remove(bufferInfo.presentationTimeUs) }
                             mc.releaseOutputBuffer(outIdx, renderAt)
+                            if (pts != null) onFrameScheduled?.invoke(pts, renderAt)
                             decodedFrames++
                         } else {
                             mc.releaseOutputBuffer(outIdx, false)

@@ -49,21 +49,53 @@ class OpenDiveStreamClient(
         fun onStatsUpdated(stats: Stats)
         fun onVideoSizeChanged(width: Int, height: Int)
         fun onAiDetections(result: AiFrameResult)
+        fun onAiOverlayCleared(model: String)
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val wifiBinder = WifiNetworkBinder(context.applicationContext)
     private val recorder = Mp4Recorder(1280, 720)
-    private val player = H264HardwarePlayer(1280, 720, onKeyframeNeeded = ::requestIdrThrottled) { w, h ->
+    private val player = H264HardwarePlayer(1280, 720, onKeyframeNeeded = ::requestIdrThrottled,
+        onFrameScheduled = ::scheduleAiOverlay) { w, h ->
         recorder.updateVideoSize(w, h)
         mainHandler.post { listener.onVideoSizeChanged(w, h) }
     }
 
     private val running = AtomicBoolean(false)
+    private val alignment = PreviewAiAlignment<AiFrameResult>()
+    private val alignedOverlayToken = Any()
+    private var alignmentModel: String? = null
     private val pendingAiOverlay = AtomicReference<AiFrameResult?>(null)
     private val showLatestAiOverlay = Runnable {
         val result = pendingAiOverlay.getAndSet(null)
         if (result != null && running.get()) listener.onAiDetections(result)
+    }
+
+    private fun scheduleAiOverlay(pts: Long, renderAtNs: Long) {
+        val (model, update) = synchronized(alignment) {
+            val model = alignmentModel ?: return
+            model to (alignment.onVideoFrame(pts) ?: return)
+        }
+        mainHandler.postAtTime({
+            if (running.get() && synchronized(alignment) { alignmentModel == model }) {
+                val result = update.result
+                if (result == null) listener.onAiOverlayCleared(model) else listener.onAiDetections(result)
+            }
+        }, alignedOverlayToken, renderAtNs / 1_000_000)
+    }
+
+    private fun offerAiOverlay(result: AiFrameResult) {
+        val legacy = synchronized(alignment) {
+            if (alignmentModel != result.model) {
+                alignmentModel = result.model
+                alignment.reset()
+                mainHandler.removeCallbacksAndMessages(alignedOverlayToken)
+            }
+            alignment.offer(result.framePts90k, result)
+        }
+        if (legacy && pendingAiOverlay.getAndSet(result) == null) {
+            mainHandler.post(showLatestAiOverlay)
+        }
     }
     private var ctrlSocket: DatagramSocket? = null
     private var videoSocket: DatagramSocket? = null
@@ -215,6 +247,11 @@ class OpenDiveStreamClient(
         aiThread = null
         pendingAiOverlay.set(null)
         mainHandler.removeCallbacks(showLatestAiOverlay)
+        synchronized(alignment) {
+            alignmentModel = null
+            alignment.reset()
+        }
+        mainHandler.removeCallbacksAndMessages(alignedOverlayToken)
 
         // Wait for the old control loop before sending STOP. A subsequent START
         // waits for this request so it cannot tear down the replacement session.
@@ -523,8 +560,10 @@ class OpenDiveStreamClient(
 
                     val segMask = parseSegMask(obj.optJSONObject("seg"))
                     val descriptor = capabilities?.models?.get(model) ?: DeviceModel.legacy(model)
+                    val framePts = obj.optLong("frame_pts_90k", -1)
+                        .takeIf { descriptor.task == "hand_landmarks" && it in 0..PreviewAiAlignment.PTS_MASK }
                     val res = AiFrameResult(model, w, h, inferMs, dets, segMask,
-                        descriptor.task, descriptor.label)
+                        descriptor.task, descriptor.label, framePts)
                     val now = System.currentTimeMillis()
                     if (dets.isNotEmpty()) {
                         synchronized(recordingHighlightsLock) {
@@ -543,9 +582,7 @@ class OpenDiveStreamClient(
                         val segInfo = if (segMask != null) " seg=${segMask.width}x${segMask.height}" else ""
                         Log.i(TAG, "AI RX 8557: model=$model infer=${inferMs}ms dets=${dets.size}$segInfo")
                     }
-                    if (pendingAiOverlay.getAndSet(res) == null) {
-                        mainHandler.post(showLatestAiOverlay)
-                    }
+                    offerAiOverlay(res)
                 } catch (_: SocketTimeoutException) {
                 } catch (_: Exception) {
                 }

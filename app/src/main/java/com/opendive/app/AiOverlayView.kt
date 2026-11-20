@@ -74,7 +74,8 @@ data class AiFrameResult(
     val dets: List<AiDetection>,
     val segMask: AiSegMask? = null,
     val task: String = DeviceModel.legacy(model).task,
-    val modelLabel: String = model
+    val modelLabel: String = model,
+    val framePts90k: Long? = null
 ) {
     val isSearch: Boolean get() = task == "open_vocab_search"
 }
@@ -95,7 +96,7 @@ class AiOverlayView @JvmOverloads constructor(
     private var lastUpdateMs = 0L
     private val expireOverlay = object : Runnable {
         override fun run() {
-            val remaining = OVERLAY_TTL_MS - (SystemClock.uptimeMillis() - lastUpdateMs)
+            val remaining = overlayTtlMs() - (SystemClock.uptimeMillis() - lastUpdateMs)
             if (remaining > 0) postDelayed(this, remaining)
             else clear()
         }
@@ -244,12 +245,19 @@ class AiOverlayView @JvmOverloads constructor(
             clear()
             return
         }
-        if (latestResult == null) postDelayed(expireOverlay, OVERLAY_TTL_MS)
+        val scheduleExpiry = latestResult == null ||
+            (latestResult?.framePts90k == null) != (result.framePts90k == null)
         latestResult = result
         lastUpdateMs = SystemClock.uptimeMillis()
+        if (scheduleExpiry) {
+            removeCallbacks(expireOverlay)
+            postDelayed(expireOverlay, overlayTtlMs())
+        }
         if (result.isSearch) clipRenderer.setResult(result) else clipRenderer.reset()
         postInvalidateOnAnimation()
     }
+
+    private fun overlayTtlMs(): Long = if (latestResult?.framePts90k != null) 150L else OVERLAY_TTL_MS
 
     fun clear() {
         removeCallbacks(expireOverlay)
@@ -288,7 +296,7 @@ class AiOverlayView @JvmOverloads constructor(
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val res = latestResult ?: return
-        if (SystemClock.uptimeMillis() - lastUpdateMs >= OVERLAY_TTL_MS) return
+        if (SystemClock.uptimeMillis() - lastUpdateMs >= overlayTtlMs()) return
 
         val vw = width.toFloat()
         val vh = height.toFloat()

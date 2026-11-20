@@ -81,7 +81,6 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
     private var clipFilter = "all"
     private var aiPowerMode = "ai"
     private var aiConfPercent = 35
-    private var aiFlipMode = 0 // 0=Default, 1=FlipX, 2=FlipY, 3=FlipXY
     private var updatingAiSwitch = false
 
     private var panX = 0f
@@ -326,9 +325,6 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
                 if (binding.aiControlCard.visibility == View.VISIBLE) View.GONE else View.VISIBLE
         }
 
-        aiFlipMode = prefs.getInt("ai_flip_mode", 0)
-        applyAiFlipMode(aiFlipMode)
-
         binding.switchAiMaster.setOnCheckedChangeListener { _, isChecked ->
             if (updatingAiSwitch) return@setOnCheckedChangeListener
             requestAiPower(isChecked, aiPowerMode)
@@ -373,11 +369,6 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
                 }
             }
         })
-
-        binding.btnFlipNone.setOnClickListener { setAndSaveFlipMode(0) }
-        binding.btnFlipX.setOnClickListener { setAndSaveFlipMode(1) }
-        binding.btnFlipY.setOnClickListener { setAndSaveFlipMode(2) }
-        binding.btnFlipXY.setOnClickListener { setAndSaveFlipMode(3) }
 
         updateAiUiState()
 
@@ -856,19 +847,6 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
         }
     }
 
-    private fun setAndSaveFlipMode(mode: Int) {
-        aiFlipMode = mode
-        getSharedPreferences("licheecam_prefs", MODE_PRIVATE)
-            .edit().putInt("ai_flip_mode", mode).apply()
-        applyAiFlipMode(mode)
-        updateAiUiState()
-    }
-
-    private fun applyAiFlipMode(mode: Int) {
-        binding.aiOverlay.mirrorX = (mode == 1 || mode == 3)
-        binding.aiOverlay.flipY = (mode == 2 || mode == 3)
-    }
-
     private fun updateAiUiState() {
         lastAiHudUpdateMs = null
         val hasAi = modelInventory.isNotEmpty()
@@ -909,12 +887,6 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
         binding.btnAiSpeedEco.backgroundTintList = if (!fastSel) activeBg else inactiveBg
         binding.btnAiSpeedEco.setTextColor(if (!fastSel) Color.WHITE else Color.parseColor("#8B949E"))
 
-        val flipBtns = listOf(binding.btnFlipNone, binding.btnFlipX, binding.btnFlipY, binding.btnFlipXY)
-        flipBtns.forEachIndexed { idx, btn ->
-            val sel = (aiFlipMode == idx)
-            btn.backgroundTintList = if (sel) activeBg else inactiveBg
-            btn.setTextColor(if (sel) Color.WHITE else Color.parseColor("#8B949E"))
-        }
 
         val modelName = modelInventory[aiModel]?.description ?: aiModel
         val speedName = if (fastSel) "Performance" else "Eco"
@@ -1367,6 +1339,10 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
             result.inferMs
         )
         if (binding.btnAiMode.text != label) binding.btnAiMode.text = label
+    }
+
+    override fun onAiOverlayCleared(model: String) {
+        if (model == aiModel) binding.aiOverlay.clear()
     }
 
     override fun onVideoSizeChanged(width: Int, height: Int) {
