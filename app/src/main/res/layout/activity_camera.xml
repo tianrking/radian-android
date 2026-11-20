@@ -43,13 +43,6 @@
             android:layout_gravity="center"
             android:visibility="gone" />
 
-        <com.opendive.app.SplitCompareView
-            android:id="@+id/splitCompareView"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:layout_gravity="center"
-            android:visibility="gone" />
-
         <com.opendive.app.DiveHudView
             android:id="@+id/diveHudView"
             android:layout_width="270dp"
@@ -189,19 +182,6 @@
             android:minWidth="0dp"
             android:paddingHorizontal="6dp"
             android:text="Histogram"
-            android:textColor="#8B949E"
-            android:textSize="11sp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnSplitCompare"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="wrap_content"
-            android:layout_height="34dp"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            android:minWidth="0dp"
-            android:paddingHorizontal="6dp"
-            android:text="Split view"
             android:textColor="#8B949E"
             android:textSize="11sp" />
 

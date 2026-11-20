@@ -60,6 +60,46 @@
             app:iconSize="16dp" />
     </LinearLayout>
 
+    <LinearLayout
+        android:id="@+id/photoBalanceBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:background="#E608151B"
+        android:orientation="vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="10dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/tvPhotoBalance"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="#DDEFF0"
+            android:textSize="14sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSampleNeutral"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/photo_balance_sample" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnComparePhoto"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:visibility="gone" />
+        </LinearLayout>
+    </LinearLayout>
+
     <!-- AI Highlight Bookmarks Bar (Video only) -->
     <LinearLayout
         android:id="@+id/highlightBar"
@@ -74,6 +114,7 @@
         android:visibility="gone">
 
         <TextView
+            android:id="@+id/tvHighlights"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="AI Highlights:"
@@ -102,7 +143,7 @@
             android:layout_height="34dp"
             android:insetTop="0dp"
             android:insetBottom="0dp"
-            android:text="Save 15s highlight"
+            android:text="@string/export_clip"
             android:textSize="11sp" />
     </LinearLayout>
 </FrameLayout>

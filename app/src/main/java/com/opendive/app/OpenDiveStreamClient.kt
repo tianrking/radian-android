@@ -111,9 +111,8 @@ class OpenDiveStreamClient(
 
     fun startRecording(outputFile: File) {
         if (!running.get()) return
-        recStartMs = System.currentTimeMillis()
+        recStartMs = SystemClock.elapsedRealtime()
         recordedHighlights.clear()
-        if (supports("highlights")) sendCommandAsync(boardIp, "HIGHLIGHT_CLEAR")
         recorder.start(outputFile)
         requestIdr()
     }
@@ -125,37 +124,6 @@ class OpenDiveStreamClient(
             val snapshot = ArrayList(recordedHighlights)
             if (snapshot.isNotEmpty()) {
                 writeHighlightsSidecar(sidecar, snapshot)
-            } else if (supports("highlights")) {
-                // Fallback: query board-recorded HIGHLIGHTS and save sidecar
-                val ip = boardIp
-                val startT = recStartMs
-                sendCommandAsync(ip, "HIGHLIGHTS") { reply ->
-                    if (reply != null && reply.startsWith("{")) {
-                        try {
-                            val obj = JSONObject(reply)
-                            val arr = obj.optJSONArray("items")
-                            if (arr != null && arr.length() > 0) {
-                                val list = ArrayList<AiHighlight>()
-                                var firstTs = -1L
-                                for (i in 0 until arr.length()) {
-                                    val it = arr.getJSONObject(i)
-                                    val ts = it.optLong("ts", 0L)
-                                    if (firstTs < 0L) firstTs = ts
-                                    val relSec = ((ts - firstTs) / 1000L).toInt().coerceAtLeast(0)
-                                    list.add(
-                                        AiHighlight(
-                                            timestampSec = relSec,
-                                            label = it.optString("label", "target"),
-                                            confidence = it.optDouble("score", 0.5).toFloat()
-                                        )
-                                    )
-                                }
-                                writeHighlightsSidecar(sidecar, list)
-                            }
-                        } catch (_: Exception) {
-                        }
-                    }
-                }
             }
         }
         return file
@@ -560,7 +528,7 @@ class OpenDiveStreamClient(
                         descriptor.task, descriptor.label)
                     val now = System.currentTimeMillis()
                     if (recorder.isRecording() && dets.isNotEmpty()) {
-                        val relSec = ((now - recStartMs) / 1000L).toInt().coerceAtLeast(0)
+                        val relSec = ((SystemClock.elapsedRealtime() - recStartMs) / 1000L).toInt().coerceAtLeast(0)
                         for (d in dets) {
                             if (d.score >= 0.45f && d.label.isNotBlank()) {
                                 val recent = recordedHighlights.any {

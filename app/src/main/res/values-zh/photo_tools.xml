@@ -1,0 +1,17 @@
+<resources>
+    <string name="photo_balance_sample">取中性色</string>
+    <string name="photo_balance_ready">水下白平衡</string>
+    <string name="photo_balance_pick">点选与主体光照相近的灰色或白色区域</string>
+    <string name="photo_balance_retry">请选择较亮且未过曝的区域</string>
+    <string name="photo_balance_applied">校色预览</string>
+    <string name="photo_balance_original">原片预览</string>
+    <string name="photo_balance_show_original">查看原片</string>
+    <string name="photo_balance_show_corrected">查看校色</string>
+    <string name="photo_export_original">导出原片</string>
+    <string name="photo_export_corrected">导出校色副本</string>
+    <string name="photo_original_saved">原片已保存到 DCIM/OpenDive</string>
+    <string name="photo_corrected_saved">校色副本已保存到 DCIM/OpenDive</string>
+    <string name="photo_export_failed">导出失败</string>
+    <string name="photo_open_failed">无法打开这张照片</string>
+    <string name="export_clip">导出 15 秒片段</string>
+</resources>

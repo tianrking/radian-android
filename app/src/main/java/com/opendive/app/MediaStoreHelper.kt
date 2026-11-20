@@ -12,7 +12,9 @@ import java.util.Date
 import java.util.Locale
 
 object MediaStoreHelper {
-    private val fmt = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US)
+    private val fmt = SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US)
+
+    private fun captureTimestamp() = synchronized(fmt) { fmt.format(Date()) }
 
     fun getMediaDir(context: Context): File {
         val base = context.getExternalFilesDir(null) ?: context.filesDir
@@ -22,11 +24,11 @@ object MediaStoreHelper {
     }
 
     fun newPhotoFile(context: Context): File {
-        return File(getMediaDir(context), "IMG_${fmt.format(Date())}.jpg")
+        return File(getMediaDir(context), "IMG_${captureTimestamp()}.jpg")
     }
 
     fun newVideoFile(context: Context): File {
-        return File(getMediaDir(context), "VID_${fmt.format(Date())}.mp4")
+        return File(getMediaDir(context), "VID_${captureTimestamp()}.mp4")
     }
 
     fun listMediaFiles(context: Context): List<File> {
@@ -45,8 +47,8 @@ object MediaStoreHelper {
         }
     }
 
-    fun exportToSystemGallery(context: Context, file: File): Boolean {
-        val isVideo = file.name.endsWith(".mp4", ignoreCase = true)
+    fun exportToSystemGallery(context: Context, file: File, displayName: String = file.name): Boolean {
+        val isVideo = displayName.endsWith(".mp4", ignoreCase = true)
         val mime = if (isVideo) "video/mp4" else "image/jpeg"
         val collection = if (isVideo) {
             MediaStore.Video.Media.EXTERNAL_CONTENT_URI
@@ -55,7 +57,7 @@ object MediaStoreHelper {
         }
 
         val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, file.name)
+            put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
             put(MediaStore.MediaColumns.MIME_TYPE, mime)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 put(
@@ -69,7 +71,8 @@ object MediaStoreHelper {
         val resolver = context.contentResolver
         val uri = resolver.insert(collection, values) ?: return false
         return try {
-            resolver.openOutputStream(uri)?.use { out ->
+            val stream = resolver.openOutputStream(uri) ?: error("Could not open destination")
+            stream.use { out ->
                 FileInputStream(file).use { input ->
                     input.copyTo(out)
                 }

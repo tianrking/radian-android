@@ -1,0 +1,17 @@
+<resources>
+    <string name="photo_balance_sample">Sample neutral</string>
+    <string name="photo_balance_ready">Underwater white balance</string>
+    <string name="photo_balance_pick">Tap a gray or white area lit like the subject.</string>
+    <string name="photo_balance_retry">Choose a brighter patch without blown highlights.</string>
+    <string name="photo_balance_applied">Corrected preview</string>
+    <string name="photo_balance_original">Original preview</string>
+    <string name="photo_balance_show_original">Show original</string>
+    <string name="photo_balance_show_corrected">Show corrected</string>
+    <string name="photo_export_original">Export original</string>
+    <string name="photo_export_corrected">Export corrected</string>
+    <string name="photo_original_saved">Original saved to DCIM/OpenDive</string>
+    <string name="photo_corrected_saved">Corrected copy saved to DCIM/OpenDive</string>
+    <string name="photo_export_failed">Export failed</string>
+    <string name="photo_open_failed">Could not open this photo</string>
+    <string name="export_clip">Export 15s clip</string>
+</resources>

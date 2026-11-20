@@ -7,9 +7,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.ColorMatrix
-import android.graphics.ColorMatrixColorFilter
-import android.graphics.Paint
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -66,7 +63,6 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
     private var sensorManager: SensorManager? = null
     private var horizonEnabled = false
     private var timerRunning = false
-    private var splitEnabled = false
     private var diveHudEnabled = false
     private var simDiveEnabled = false
     private var simDiveTick = 0
@@ -384,14 +380,6 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
         binding.btnFlipXY.setOnClickListener { setAndSaveFlipMode(3) }
 
         updateAiUiState()
-
-        binding.btnSplitCompare.setOnClickListener {
-            splitEnabled = !splitEnabled
-            binding.splitCompareView.visibility = if (splitEnabled) View.VISIBLE else View.GONE
-            binding.btnSplitCompare.setTextColor(
-                if (splitEnabled) Color.parseColor("#00B4D8") else Color.parseColor("#8B949E")
-            )
-        }
 
         binding.btnDiveHud.setOnClickListener {
             diveHudEnabled = !diveHudEnabled
@@ -1186,9 +1174,6 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val applyWatermark = getSharedPreferences("licheecam_prefs", MODE_PRIVATE)
             .getBoolean("default_watermark", true)
-        val applyAqua = applyWatermark && enhanceFlags.aquaColor
-        val applySplit = applyWatermark && splitEnabled
-        val splitRatio = binding.splitCompareView.splitRatio
         val drawHud = applyWatermark && diveHudEnabled && binding.diveHudView.width > 0 && binding.diveHudView.height > 0
         val hudBmp = if (drawHud) {
             Bitmap.createBitmap(binding.diveHudView.width, binding.diveHudView.height, Bitmap.Config.ARGB_8888).also {
@@ -1202,39 +1187,15 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
                 val file = MediaStoreHelper.newPhotoFile(this)
                 Thread {
                     try {
-                        if (applyAqua || applySplit || hudBmp != null) {
+                        if (hudBmp != null) {
                             val c = Canvas(bmp)
-                            if (applyAqua || applySplit) {
-                                val copy = bmp.copy(Bitmap.Config.ARGB_8888, false)
-                                val cm = ColorMatrix(
-                                    floatArrayOf(
-                                        1.22f, 0f, 0f, 0f, 12f,
-                                        0f, 1.02f, 0f, 0f, 0f,
-                                        0f, 0f, 0.90f, 0f, -6f,
-                                        0f, 0f, 0f, 1f, 0f
-                                    )
-                                )
-                                val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                                    colorFilter = ColorMatrixColorFilter(cm)
-                                }
-                                c.save()
-                                if (applySplit) {
-                                    c.clipRect(w * splitRatio, 0f, w.toFloat(), h.toFloat())
-                                }
-                                c.drawBitmap(copy, 0f, 0f, p)
-                                c.restore()
-                                copy.recycle()
-                            }
-                            if (hudBmp != null) {
-                                val targetW = (w * 0.30f).coerceAtMost(hudBmp.width.toFloat())
-                                val targetH = targetW * hudBmp.height / hudBmp.width.toFloat()
-                                val dst = android.graphics.RectF(24f, h - targetH - 24f, 24f + targetW, h - 24f)
-                                c.drawBitmap(hudBmp, null, dst, null)
-                                hudBmp.recycle()
-                            }
+                            val targetW = (w * 0.30f).coerceAtMost(hudBmp.width.toFloat())
+                            val targetH = targetW * hudBmp.height / hudBmp.width.toFloat()
+                            val dst = android.graphics.RectF(24f, h - targetH - 24f, 24f + targetW, h - 24f)
+                            c.drawBitmap(hudBmp, null, dst, null)
                         }
                         FileOutputStream(file).use { out ->
-                            bmp.compress(Bitmap.CompressFormat.JPEG, 92, out)
+                            check(bmp.compress(Bitmap.CompressFormat.JPEG, 92, out)) { "JPEG encoding failed" }
                         }
                         runOnUiThread {
                             if (!silent) {
@@ -1243,11 +1204,12 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
                             refreshLatestThumb()
                         }
                     } catch (e: Exception) {
-                        hudBmp?.recycle()
+                        file.delete()
                         runOnUiThread {
                             Toast.makeText(this, "Could not save: ${e.message}", Toast.LENGTH_SHORT).show()
                         }
                     } finally {
+                        hudBmp?.recycle()
                         bmp.recycle()
                     }
                 }.start()

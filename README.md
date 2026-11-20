@@ -17,6 +17,14 @@ OpenRadian is the Android client for the [Radian device protocol](https://github
 | Scene search | Choose a preset or enter a phrase. See approximate matching regions when the active model supports a spatial grid. |
 | Gallery | Browse and export photos and clips stored by the app. |
 
+## Underwater photo editing
+
+Open a photo in **Gallery**, tap **Sample neutral**, then tap a gray or white surface under the same light as the subject. Use **Show original** to compare. **Export corrected** saves a full-resolution `_Aqua.jpg` copy to `DCIM/OpenDive` and preserves the original file. Sample a new area if the subject and background are lit differently. The tool runs offline on Android and works with photos from any Radian camera.
+
+[Android 13 screenshot](docs/images/underwater-white-balance.jpg) · [NOAA sample photo](https://commons.wikimedia.org/wiki/File:NOAA_scuba_diver_surveying_bleached_corals.jpg)
+
+The same color matrix drives the preview and JPEG export. On a physical Android 13 phone the sample exported at the source resolution, 960 × 632, and the source SHA-256 matched before and after export. Live preview and MP4 recording use the camera's active color settings. Video highlight markers come from detection events recorded during the clip. Manual 15-second export is available without markers.
+
 ## Try scene search
 
 1. Join your camera’s Wi-Fi, or use **Scan network** when the camera is on your local network.

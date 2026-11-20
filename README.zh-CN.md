@@ -31,6 +31,14 @@ OpenRadian 是 Radian 相机的 Android 客户端。手机直接访问相机预�
 
 OpenRadian 1.5 已在 RV1126B 和使用自定义模型 ID 的协议模拟设备上联调。模拟设备公布 `vendor-motion-x`，手机完成按 ID 选择、订阅和事件接收，并按设备声明使用 AI 开关。[模拟设备能力样例](https://github.com/tianrking/radian-protocol/blob/main/fixtures/generic-v13-caps.json) · [RV1126B 实时分类截图](docs/images/rv1126b-resnet-preview.jpg)
 
+## 水下照片校色
+
+在 **相册** 打开照片，点 **取中性色**，再点与主体光照相近的灰色或白色区域。用 **查看原片** 比较。点 **导出校色副本** 后，系统相册 `DCIM/OpenDive` 会收到全分辨率的 `_Aqua.jpg`，原片仍保留。混合光源下可以换一个取样点。校色在手机本地完成，适用于相册里不同 Radian 设备拍摄的照片。
+
+[Android 13 真机截图](docs/images/underwater-white-balance.jpg) · [美国 NOAA 水下样片](https://commons.wikimedia.org/wiki/File:NOAA_scuba_diver_surveying_bleached_corals.jpg)
+
+预览和 JPEG 导出共用同一色彩矩阵。用真机对 NOAA 样片取样、对比、导出后，副本保留 960 × 632，原图 SHA-256 与导出前一致。实时取景和 MP4 采用相机当前色彩设置。录像高光标记来自录制期间收到的检测事件，没有标记时也可手动导出 15 秒片段。
+
 ## 代码架构
 
 | 模块 | 职责 |
