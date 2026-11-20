@@ -244,6 +244,8 @@ class H264HardwarePlayer(
 
     private fun runDecoderOutputLoop() {
         Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_DISPLAY)
+        val presentation = PreviewPresentationClock()
+        var presentedEpoch = frameQueue.epoch
         while (workersRunning) {
             val mc = waitForAndAcquireActiveCodec() ?: continue
             var codecBroken = false
@@ -255,10 +257,21 @@ class H264HardwarePlayer(
                 when {
                     outIdx >= 0 -> {
                         val render = bufferInfo.size > 0 && (surface?.isValid == true)
-                        mc.releaseOutputBuffer(outIdx, render)
-                        if (render) decodedFrames++
+                        if (render) {
+                            val epoch = frameQueue.epoch
+                            if (epoch != presentedEpoch) {
+                                presentation.reset()
+                                presentedEpoch = epoch
+                            }
+                            val renderAt = presentation.renderAtNs(bufferInfo.presentationTimeUs, System.nanoTime())
+                            mc.releaseOutputBuffer(outIdx, renderAt)
+                            decodedFrames++
+                        } else {
+                            mc.releaseOutputBuffer(outIdx, false)
+                        }
                     }
                     outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
+                        presentation.reset()
                         val fmt = mc.outputFormat
                         Log.i(TAG, "Decoder output format: $fmt")
                         if (fmt.containsKey(MediaFormat.KEY_WIDTH) && fmt.containsKey(MediaFormat.KEY_HEIGHT)) {

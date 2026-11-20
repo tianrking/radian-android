@@ -54,6 +54,18 @@ To connect directly to RV1126B, join the board hotspot from **Wi-Fi settings**, 
 
 The demuxer feeds the MediaCodec preview and MP4 recorder independently. The preview queues up to four access units. If the queue fills, it discards the pending reference chain and resumes on a fresh IDR. The metrics row shows TS continuity gaps and queue drops separately. The Android overlay keeps the latest result when the UI is busy. The AI panel displays measured inference time, and available models and controls come from the camera.
 
+OpenRadian 1.4.0 schedules the decoded video on the SurfaceView using the source presentation timestamps. The scheduler targets a 20 ms lead, requests at most 42 ms of future hold, and reanchors after a transport discontinuity or prolonged stall. The recording path keeps its original timestamps.
+
+With a viewfinder open on an ADB-connected phone, sample the video layer's actual presentation times. Compare frame-interval percentiles and counts per refresh cycle on the same phone, camera profile and scene. This tool uses SurfaceFlinger timestamps and measures the display cadence.
+
+~~~sh
+python tools/check-preview-cadence.py --seconds 35 --report preview-cadence.json
+~~~
+
+In paired 1080p hotspot samples on the same Android 13 phone at 60 Hz, the share of two-refresh video intervals rose from 70.0% in 1.3.0 to 84.2% in 1.4.0. The actual presentation interval p95 changed from 66.5 ms to 50.4 ms. Each sample covered about 37 seconds. Camera-to-screen optical latency requires a separate measurement.
+
+With YOLO11n active, a separate 55-second 1080p run measured 29.08 presented fps and 50.3 ms p95. The app submitted 30.01 decoded fps, with zero TS continuity gaps and zero decoder queue drops. A 30-second 1440p spot check measured 28.75 presented fps and 66.7 ms p95 under the same hotspot.
+
 On the K12S-C hotspot, an Android 13 phone averaged 29.86 decoded fps over 140.7 seconds at 2560×1440, with zero TS continuity gaps and zero local queue drops. The phone received on-board YOLO11n results and saved a 1440p JPEG and H.264 MP4 in the same session. [Test conditions and results](https://github.com/tianrking/radian-fw-rv1126b/blob/main/docs/benchmark.md)
 
 ## Build

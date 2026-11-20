@@ -11,8 +11,8 @@ android {
         applicationId = "com.opendive.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.3.0"
+        versionCode = 5
+        versionName = "1.4.0"
         // The ONNX runtime ships native code for four CPU types at 15-20 MB each. Phones need
         // arm64 only; the debug build adds x86_64 so it also runs in the emulator.
         ndk { abiFilters += "arm64-v8a" }

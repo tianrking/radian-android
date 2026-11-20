@@ -32,6 +32,18 @@ OpenRadian 是 Radian 相机的 Android 客户端。手机直接访问相机预�
 
 取景和录制各自接收 TS 解复用后的访问单元。OpenRadian 1.3.0 的取景队列最多积压四帧。队列过载时丢弃旧参考链并等待新的 IDR 继续播放。取景器分别显示 TS 连续计数缺口（**Lost**）和解码队列丢帧（**Queue drops**）。AI 叠加层在界面繁忙时保留最新结果，AI 面板显示实测推理耗时。
 
+OpenRadian 1.4.0 将视频 PTS 映射到手机单调时钟，按时间提交给 SurfaceView。目标提前量为 20 ms，单帧请求的提前量上限为 42 ms。遇到断流或时间戳跳变时重新同步，MP4 继续使用录制路径的时间戳。
+
+打开取景器后，可以在已连接 ADB 的电脑上直接采样视频图层。用同一手机、相机档位和场景比较帧间隔 p95、p99，以及各刷新周期的占比。工具读取 SurfaceFlinger 的实际上屏时间。
+
+~~~sh
+python tools/check-preview-cadence.py --seconds 35 --report preview-cadence.json
+~~~
+
+同一台 Android 13、60 Hz 手机通过相机热点进行 1080p 对照测试，每版约采样 37 秒。间隔两个刷新周期（约 33 ms）的占比由 **70.0% 提到 84.2%**，实际上屏间隔 p95 由 **66.5 ms 降到 50.4 ms**。镜头到屏幕的光学延迟需单独测量。
+
+开启 YOLO11n 后，另测 55 秒 1080p，实际上屏为 29.08 fps，帧间隔 p95 为 50.3 ms。App 提交的解码帧为 30.01 fps，TS 连续计数缺口和解码队列丢帧均为 0。同一热点的 1440p 档抽测 30 秒，实际上屏为 28.75 fps，帧间隔 p95 为 66.7 ms。
+
 ## 模型装在哪
 
 - **板卡**用 RKNN 执行 YOLO、分割、姿态、OCR、手部、表情和 CLIP 图像编码等推理。模型文件放在 RV1126B 的 `/var/lib/radian/models/`。[板端模型表与安装命令](https://github.com/tianrking/radian-fw-rv1126b/blob/main/docs/models.md)
