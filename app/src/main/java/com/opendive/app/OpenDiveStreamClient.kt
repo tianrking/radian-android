@@ -14,6 +14,8 @@ import java.net.DatagramSocket
 import java.net.InetAddress
 import java.net.SocketTimeoutException
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
@@ -62,6 +64,7 @@ class OpenDiveStreamClient(
     private var rxThread: Thread? = null
     private var hbThread: Thread? = null
     private var aiThread: Thread? = null
+    private var stopThread: Thread? = null
 
     private var boardIp: String = "192.168.88.1"
     /** 8556 unless the address was entered as "ip:port" (a camera started on another port). */
@@ -81,6 +84,8 @@ class OpenDiveStreamClient(
     private var currentState = State.IDLE
     @Volatile
     private var statusMessage = "Stopped"
+    @Volatile
+    private var capabilities: DeviceCapabilities? = null
 
     private val demuxer = TsDemuxer(
         onAccessUnit = { data, len, isKey, ptsUs ->
@@ -100,7 +105,7 @@ class OpenDiveStreamClient(
         if (!running.get()) return
         recStartMs = System.currentTimeMillis()
         recordedHighlights.clear()
-        sendCommandAsync(boardIp, "HIGHLIGHT_CLEAR")
+        if (supports("highlights")) sendCommandAsync(boardIp, "HIGHLIGHT_CLEAR")
         recorder.start(outputFile)
         requestIdr()
     }
@@ -112,7 +117,7 @@ class OpenDiveStreamClient(
             val snapshot = ArrayList(recordedHighlights)
             if (snapshot.isNotEmpty()) {
                 writeHighlightsSidecar(sidecar, snapshot)
-            } else {
+            } else if (supports("highlights")) {
                 // Fallback: query board-recorded HIGHLIGHTS and save sidecar
                 val ip = boardIp
                 val startT = recStartMs
@@ -171,6 +176,7 @@ class OpenDiveStreamClient(
 
     fun start(targetIp: String) {
         if (running.getAndSet(true)) return
+        capabilities = null
         val target = targetIp.trim().ifEmpty { "192.168.88.1" }
         val colon = target.lastIndexOf(':')
         val port = if (colon > 0) target.substring(colon + 1).toIntOrNull() else null
@@ -188,8 +194,18 @@ class OpenDiveStreamClient(
         rxBytes.set(0)
         emitStats(0f, 0)
 
-        rxThread = Thread({ runVideoReceiver() }, "LicheeVideoRx").apply { start() }
-        hbThread = Thread({ runControlAndHeartbeat() }, "LicheeCtrlHb").apply { start() }
+        val videoReady = CountDownLatch(1)
+        val pendingStop = stopThread
+        rxThread = Thread({ runVideoReceiver(videoReady) }, "LicheeVideoRx").apply { start() }
+        hbThread = Thread({
+            try {
+                pendingStop?.join()
+                if (videoReady.await(2, TimeUnit.SECONDS) && videoSocket != null && running.get()) {
+                    runControlAndHeartbeat()
+                }
+            } catch (_: InterruptedException) {
+            }
+        }, "LicheeCtrlHb").apply { start() }
         aiThread = Thread({ runAiReceiver() }, "LicheeAiRx").apply { start() }
     }
 
@@ -197,12 +213,6 @@ class OpenDiveStreamClient(
         if (!running.getAndSet(false)) return
         currentState = State.IDLE
         statusMessage = "Stopped"
-
-        // Send STOP asynchronously so main thread never blocks on network
-        val ip = boardIp
-        Thread({
-            sendControlCommand(ip, "STOP")
-        }, "LicheeStopCmd").start()
 
         try {
             videoSocket?.close()
@@ -230,25 +240,33 @@ class OpenDiveStreamClient(
         hbThread = null
         aiThread = null
 
+        // Wait for the old control loop before sending STOP. A subsequent START
+        // waits for this request so it cannot tear down the replacement session.
+        val ip = boardIp
+        val port = ctrlPort
+        stopThread = Thread({
+            sendControlCommand(ip, "STOP", port)
+        }, "LicheeStopCmd").apply { start() }
         player.reset()
         recorder.stop()
-        wifiBinder.clearProcessBinding()
         emitStats(0f, 0)
     }
 
     fun requestIdr() {
-        if (!running.get()) return
+        if (!running.get() || !supports("idr")) return
         val ip = boardIp
+        val port = ctrlPort
         Thread({
-            sendControlCommand(ip, "IDR")
+            if (running.get()) sendControlCommand(ip, "IDR", port)
         }, "LicheeIdrCmd").start()
     }
 
     fun setBitrate(kbps: Int) {
-        if (!running.get()) return
+        if (!running.get() || !supports("bitrate")) return
         val ip = boardIp
+        val port = ctrlPort
         Thread({
-            sendControlCommand(ip, "BITRATE $kbps")
+            if (running.get()) sendControlCommand(ip, "BITRATE $kbps", port)
         }, "LicheeBitrateCmd").start()
     }
 
@@ -290,11 +308,8 @@ class OpenDiveStreamClient(
         if (!running.get()) return null
         var sock: DatagramSocket? = null
         try {
-            sock = DatagramSocket().apply { soTimeout = timeoutMs }
-            if (shouldBindWifi(boardIp)) {
-                wifiBinder.bindSocketToWifi(sock)
-            }
             val addr = InetAddress.getByName(boardIp)
+            sock = wifiBinder.openCameraSocket(addr).apply { soTimeout = timeoutMs }
             // Every attempt sends the same text on the same socket, so a late answer to an
             // earlier attempt is still the right answer.
             repeat(attempts.coerceAtLeast(1)) {
@@ -311,10 +326,16 @@ class OpenDiveStreamClient(
     internal fun queryCapabilities(onResult: (DeviceCapabilities?, Boolean) -> Unit) {
         Thread({
             val reply = request("GET_CAPS", timeoutMs = 600, attempts = 2)
-            val capabilities = reply?.let { DeviceCapabilities.parse(it) }
-            mainHandler.post { onResult(capabilities, reply == "ERR UNKNOWN") }
+            val discovered = reply?.let { DeviceCapabilities.parse(it) }
+            mainHandler.post { onResult(discovered, reply == "ERR UNKNOWN") }
         }, "RadianCapabilities").start()
     }
+
+    internal fun useCapabilities(discovered: DeviceCapabilities) {
+        capabilities = discovered
+    }
+
+    private fun supports(control: String): Boolean = capabilities?.supports(control) != false
 
     fun queryAiModels(onResult: (List<String>?, String?) -> Unit) {
         sendCommandAsync(boardIp, "AI LIST") { reply ->
@@ -356,14 +377,17 @@ class OpenDiveStreamClient(
     }
 
     fun sendPreset(preset: ScenePreset, onAck: ((String?) -> Unit)? = null) {
+        if (!supports("scene_preset")) return
         sendCommandAsync(boardIp, "PRESET ${preset.code}", onAck)
     }
 
     fun sendIspPreset(preset: String, onAck: ((String?) -> Unit)? = null) {
+        if (!supports("isp_preset")) return
         sendCommandAsync(boardIp, "ISP PRESET $preset", onAck)
     }
 
     fun sendIspParams(params: IspParams, onAck: ((String?) -> Unit)? = null) {
+        if (!supports("isp")) return
         sendCommandAsync(
             boardIp,
             "ISP ${params.wbK} ${params.evX10} ${params.shutterUs} ${params.isoMax}",
@@ -372,6 +396,7 @@ class OpenDiveStreamClient(
     }
 
     fun sendEnhanceFlags(flags: EnhanceFlags, onAck: ((String?) -> Unit)? = null) {
+        if (!supports("enhance")) return
         val a = if (flags.aquaColor) 1 else 0
         val d = if (flags.dehaze) 1 else 0
         val n = if (flags.dnr3d) 1 else 0
@@ -381,6 +406,7 @@ class OpenDiveStreamClient(
     }
 
     fun queryDiveTelemetry(onResult: (DiveTelemetry?) -> Unit) {
+        if (!supports("telemetry")) return
         sendCommandAsync(boardIp, "TELEM") { reply ->
             if (reply == null || !reply.startsWith("OK")) {
                 onResult(null)
@@ -405,18 +431,15 @@ class OpenDiveStreamClient(
         }
     }
 
-    private fun shouldBindWifi(ip: String): Boolean = !ip.startsWith("10.")
-
     private fun sendCommandAsync(ip: String, cmd: String, onAck: ((String?) -> Unit)? = null) {
+        val port = ctrlPort
         Thread({
             var tmpSock: DatagramSocket? = null
             var reply: String? = null
             try {
-                tmpSock = DatagramSocket().apply { soTimeout = 600 }
-                if (shouldBindWifi(ip)) {
-                    wifiBinder.bindSocketToWifi(tmpSock)
-                }
-                reply = sendAndRecv(tmpSock, InetAddress.getByName(ip), cmd)
+                val camera = InetAddress.getByName(ip)
+                tmpSock = wifiBinder.openCameraSocket(camera).apply { soTimeout = 600 }
+                reply = sendAndRecv(tmpSock, camera, cmd, port)
             } catch (_: Exception) {
             } finally {
                 try { tmpSock?.close() } catch (_: Exception) {}
@@ -437,12 +460,9 @@ class OpenDiveStreamClient(
 
     private fun runAiReceiver() {
         try {
-            val sock = DatagramSocket(aiPort).apply {
-                reuseAddress = true
+            val camera = InetAddress.getByName(boardIp)
+            val sock = wifiBinder.openCameraSocket(camera, aiPort).apply {
                 soTimeout = 500
-            }
-            if (shouldBindWifi(boardIp)) {
-                wifiBinder.bindSocketToWifi(sock)
             }
             aiSocket = sock
 
@@ -451,8 +471,9 @@ class OpenDiveStreamClient(
 
             while (running.get()) {
                 try {
+                    pkt.length = buf.size
                     sock.receive(pkt)
-                    if (pkt.length <= 0) continue
+                    if (pkt.address != camera || pkt.length <= 0) continue
                     val jsonStr = String(pkt.data, pkt.offset, pkt.length, Charsets.UTF_8).trim()
                     if (!jsonStr.startsWith("{")) continue
 
@@ -564,31 +585,28 @@ class OpenDiveStreamClient(
         return if (idx > 0) AiSegMask(sw, sh, pixels) else null
     }
 
-    private fun runVideoReceiver() {
+    private fun runVideoReceiver(videoReady: CountDownLatch) {
         Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_DISPLAY)
         try {
-            val sock = DatagramSocket(videoPort).apply {
-                reuseAddress = true
+            val camera = InetAddress.getByName(boardIp)
+            val sock = wifiBinder.openCameraSocket(camera, videoPort).apply {
                 receiveBufferSize = 512 * 1024
                 soTimeout = 500
             }
-            if (shouldBindWifi(boardIp)) {
-                wifiBinder.bindSocketToWifi(sock)
-            }
             videoSocket = sock
+            videoReady.countDown()
 
             val buf = ByteArray(2048)
             val pkt = DatagramPacket(buf, buf.size)
 
             while (running.get()) {
                 try {
+                    pkt.length = buf.size
                     sock.receive(pkt)
+                    if (pkt.address != camera) continue
                     val len = pkt.length
                     if (len > 0) {
                         rxBytes.addAndGet(len.toLong())
-                        if (currentState != State.PLAYING) {
-                            currentState = State.PLAYING
-                        }
                         demuxer.feedDatagram(buf, len)
                     }
                 } catch (_: SocketTimeoutException) {
@@ -602,25 +620,19 @@ class OpenDiveStreamClient(
                 statusMessage = "Receive error: ${e.message}"
                 emitStats(0f, 0)
             }
+        } finally {
+            videoReady.countDown()
         }
     }
 
     private fun runControlAndHeartbeat() {
         try {
-            if (shouldBindWifi(boardIp)) {
-                wifiBinder.bindProcessToWifi()
-            } else {
-                wifiBinder.clearProcessBinding()
-            }
-            val csock = DatagramSocket().apply {
+            val addr = InetAddress.getByName(boardIp)
+            val csock = wifiBinder.openCameraSocket(addr).apply {
                 soTimeout = 600
-            }
-            if (shouldBindWifi(boardIp)) {
-                wifiBinder.bindSocketToWifi(csock)
             }
             ctrlSocket = csock
 
-            val addr = InetAddress.getByName(boardIp)
             var started = false
 
             // Retry START up to 3 times on launch
@@ -644,6 +656,7 @@ class OpenDiveStreamClient(
             var lastBytes = rxBytes.get()
             var lastPingMs = System.currentTimeMillis()
             var staleTicks = 0
+            var stalledDecoderTicks = 0
 
             while (running.get()) {
                 Thread.sleep(500)
@@ -665,7 +678,7 @@ class OpenDiveStreamClient(
 
                 if (now - lastPingMs >= 2000L) {
                     val pong = sendAndRecv(csock, addr, "PING $videoPort")
-                    if (pong != null && pong.contains("0")) {
+                    if (pong == "OK PONG 0") {
                         // Board restarted or timed out: re-send START
                         sendAndRecv(csock, addr, "START $videoPort")
                     }
@@ -675,6 +688,15 @@ class OpenDiveStreamClient(
                 val dtMs = (now - lastStatMs).coerceAtLeast(1L)
                 val curFrames = player.decodedFrames
                 val curBytes = rxBytes.get()
+                if (curFrames > lastFrames) {
+                    currentState = State.PLAYING
+                    stalledDecoderTicks = 0
+                } else if (curBytes > lastBytes && ++stalledDecoderTicks >= 6) {
+                    stalledDecoderTicks = 0
+                    currentState = State.CONNECTING
+                    statusMessage = "Waiting for a decodable keyframe…"
+                    requestIdrThrottled()
+                }
                 val fps = ((curFrames - lastFrames) * 1000f) / dtMs
                 val kbps = (((curBytes - lastBytes) * 8L * 1000L) / (dtMs * 1000L)).toInt()
 
@@ -695,15 +717,12 @@ class OpenDiveStreamClient(
         }
     }
 
-    private fun sendControlCommand(ip: String, cmd: String) {
+    private fun sendControlCommand(ip: String, cmd: String, port: Int = ctrlPort) {
         var tmpSock: DatagramSocket? = null
         try {
-            tmpSock = DatagramSocket().apply { soTimeout = 400 }
-            if (shouldBindWifi(ip)) {
-                wifiBinder.bindSocketToWifi(tmpSock)
-            }
             val addr = InetAddress.getByName(ip)
-            sendAndRecv(tmpSock, addr, cmd)
+            tmpSock = wifiBinder.openCameraSocket(addr).apply { soTimeout = 400 }
+            sendAndRecv(tmpSock, addr, cmd, port)
         } catch (_: Exception) {
         } finally {
             try {
@@ -713,10 +732,13 @@ class OpenDiveStreamClient(
         }
     }
 
-    private fun sendAndRecv(sock: DatagramSocket, addr: InetAddress, msg: String): String? {
+    private fun sendAndRecv(
+        sock: DatagramSocket, addr: InetAddress, msg: String, port: Int = ctrlPort
+    ): String? {
         return try {
+            if (!sock.isConnected) sock.connect(addr, port)
             val out = msg.toByteArray(Charsets.UTF_8)
-            sock.send(DatagramPacket(out, out.size, addr, ctrlPort))
+            sock.send(DatagramPacket(out, out.size))
             val inBuf = ByteArray(16384)
             val resp = DatagramPacket(inBuf, inBuf.size)
             sock.receive(resp)
@@ -736,6 +758,10 @@ class OpenDiveStreamClient(
             lostPackets = demuxer.lostPackets,
             message = if (state == State.PLAYING) "Live over UDP" else statusMessage
         )
+        if (Log.isLoggable(TAG, Log.DEBUG)) {
+            Log.d(TAG, "Preview state=${stats.state} fps=${stats.fps} kbps=${stats.bitrateKbps} " +
+                "ts=${stats.totalPackets} lost=${stats.lostPackets}")
+        }
         mainHandler.post {
             listener.onStatsUpdated(stats)
         }

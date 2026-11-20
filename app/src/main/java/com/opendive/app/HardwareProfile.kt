@@ -39,17 +39,17 @@ object HardwareProfiles {
         ),
         HardwareProfile(
             id = "rv1126b_pro",
-            name = "Radian Pro · planned",
-            boardName = "Rockchip hardware profile · planned",
-            chipSpec = "Rockchip RV1126 family",
-            sensorSpec = "Sensor and preview under evaluation",
-            maxResLabel = "Planned",
-            bitrateTiersKbps = intArrayOf(1500, 3000, 6000),
-            featureTags = listOf("Integration planned"),
-            tierBadge = "Planned hardware",
+            name = "Radian Pro · RV1126B",
+            boardName = "KICKPI K12S-C · IMX415",
+            chipSpec = "Rockchip RV1126B",
+            sensorSpec = "Sony IMX415 · H.264",
+            maxResLabel = "Up to 1440p · 30 fps",
+            bitrateTiersKbps = intArrayOf(2000, 4000, 7000),
+            featureTags = listOf("Hardware H.264", "On-device AI", "Scene search"),
+            tierBadge = "Radian 1.2",
             accentColorHex = "#2F81F7",
-            defaultIp = "192.168.88.1",
-            defaultSsid = "opendive_ap_xxxxxx (password 12345678)"
+            defaultIp = "10.42.0.1",
+            defaultSsid = "radian-rv1126-mac"
         ),
         HardwareProfile(
             id = "ambarella_ultra",
@@ -84,5 +84,11 @@ object HardwareProfiles {
     fun byId(id: String?): HardwareProfile {
         val normalizedId = if (id == "sg2002_lichee") "sg2002_nano" else id
         return ALL.firstOrNull { it.id == normalizedId } ?: ALL.first()
+    }
+
+    internal fun fromCapabilities(capabilities: DeviceCapabilities): HardwareProfile? = when (capabilities.soc) {
+        "rv1126b" -> byId("rv1126b_pro")
+        "sg2002" -> byId("sg2002_nano")
+        else -> null
     }
 }

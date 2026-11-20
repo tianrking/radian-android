@@ -36,6 +36,8 @@ import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.Inet4Address
 import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.SocketTimeoutException
 import java.text.SimpleDateFormat
 import java.util.Collections
 import java.util.Date
@@ -60,6 +62,7 @@ class HomeActivity : AppCompatActivity() {
     private var cfgAiModel = "yolo11n"
     private var cfgAiIntervalMs = 33
     private var cfgAiConfPct = 35
+    private var bitrateTiers = HardwareProfiles.ALL.first().bitrateTiersKbps
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -68,8 +71,8 @@ class HomeActivity : AppCompatActivity() {
 
         wifiBinder = WifiNetworkBinder(this)
         val prefs = getSharedPreferences("licheecam_prefs", MODE_PRIVATE)
-        val savedIp = prefs.getString("board_ip", "192.168.88.1") ?: "192.168.88.1"
         val activeProfile = HardwareProfiles.byId(prefs.getString("hardware_id", null))
+        val savedIp = prefs.getString("board_ip", activeProfile.defaultIp) ?: activeProfile.defaultIp
         applyHardwareProfile(activeProfile)
         binding.etSettingsIp.setText(savedIp)
         cfgGop = prefs.getInt("cfg_gop", 15)
@@ -119,8 +122,8 @@ class HomeActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        val ip = getSharedPreferences("licheecam_prefs", MODE_PRIVATE)
-            .getString("board_ip", "192.168.88.1") ?: "192.168.88.1"
+        val prefs = getSharedPreferences("licheecam_prefs", MODE_PRIVATE)
+        val ip = prefs.getString("board_ip", selectedProfile().defaultIp) ?: selectedProfile().defaultIp
         binding.etSettingsIp.setText(ip)
         updateHeroSub(ip)
         refreshStorageSummary()
@@ -138,7 +141,17 @@ class HomeActivity : AppCompatActivity() {
         binding.tvHeroFeatures.text = profile.featureTags.take(3).joinToString(" · ")
         binding.tvSpecVideoTitle.text = profile.maxResLabel
         binding.tvSpecVideoSub.text = profile.sensorSpec.substringBefore("·").trim() + " · H.264 over UDP"
+        bitrateTiers = profile.bitrateTiersKbps
+        val buttons = listOf(binding.btnCfgBitrate800, binding.btnCfgBitrate1500, binding.btnCfgBitrate2500)
+        for ((button, bitrate) in buttons.zip(bitrateTiers.toList())) {
+            button.text = "${bitrate}k"
+            button.setOnClickListener { setRemoteBitrate(bitrate) }
+        }
     }
+
+    private fun selectedProfile(): HardwareProfile = HardwareProfiles.byId(
+        getSharedPreferences("licheecam_prefs", MODE_PRIVATE).getString("hardware_id", null)
+    )
 
     private fun showHardwareSelector() {
         val dialog = BottomSheetDialog(this)
@@ -211,9 +224,7 @@ class HomeActivity : AppCompatActivity() {
     }
 
     private fun updateHeroSub(ip: String) {
-        val profile = HardwareProfiles.byId(
-            getSharedPreferences("licheecam_prefs", MODE_PRIVATE).getString("hardware_id", null)
-        )
+        val profile = selectedProfile()
         val mode = if (ip == profile.defaultIp) "Hotspot ${profile.defaultSsid}" else "Local network"
         binding.tvHeroSub.text = "Camera: $ip · $mode"
     }
@@ -230,11 +241,11 @@ class HomeActivity : AppCompatActivity() {
     }
 
     private fun currentBoardIp(): String {
-        return binding.etSettingsIp.text.toString().trim().ifEmpty { "192.168.88.1" }
+        return binding.etSettingsIp.text.toString().trim().ifEmpty { selectedProfile().defaultIp }
     }
 
     private fun setupSettingsControls(prefs: SharedPreferences) {
-        binding.btnSetAp.setOnClickListener { binding.etSettingsIp.setText("192.168.88.1") }
+        binding.btnSetAp.setOnClickListener { binding.etSettingsIp.setText(selectedProfile().defaultIp) }
         binding.btnSetUsb.setOnClickListener { binding.etSettingsIp.setText("10.252.187.1") }
         binding.btnSetLan.setOnClickListener { binding.etSettingsIp.setText("192.168.31.62") }
         binding.etSettingsIp.addTextChangedListener(object : TextWatcher {
@@ -265,10 +276,6 @@ class HomeActivity : AppCompatActivity() {
         }
 
         binding.btnSyncBoardConfig.setOnClickListener { syncBoardConfigInSettings(showToast = true) }
-
-        binding.btnCfgBitrate800.setOnClickListener { setRemoteBitrate(800) }
-        binding.btnCfgBitrate1500.setOnClickListener { setRemoteBitrate(1500) }
-        binding.btnCfgBitrate2500.setOnClickListener { setRemoteBitrate(2500) }
 
         binding.btnCfgGop15.setOnClickListener { setRemoteGop(prefs, 15) }
         binding.btnCfgGop30.setOnClickListener { setRemoteGop(prefs, 30) }
@@ -379,7 +386,11 @@ class HomeActivity : AppCompatActivity() {
             val res = sendBoardUdpCmd(ip, cmd)
             runOnUiThread {
                 if (toastMsg != null) {
-                    val msg = if (res.first) toastMsg else "Command timed out (${ip}:8556)"
+                    val msg = when {
+                        !res.first -> "Command timed out ($ip:8556)"
+                        res.third.startsWith("ERR") -> "Camera rejected $cmd (${res.third})"
+                        else -> toastMsg
+                    }
                     Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
                 }
                 if (res.first && afterSync) syncBoardConfigInSettings()
@@ -416,9 +427,9 @@ class HomeActivity : AppCompatActivity() {
     private fun updateSettingsButtonStates() {
         highlightButtonGroup(
             listOf(
-                binding.btnCfgBitrate800 to (cfgBitrateKbps <= 1000),
-                binding.btnCfgBitrate1500 to (cfgBitrateKbps in 1001..2000),
-                binding.btnCfgBitrate2500 to (cfgBitrateKbps > 2000)
+                binding.btnCfgBitrate800 to (cfgBitrateKbps == bitrateTiers[0]),
+                binding.btnCfgBitrate1500 to (cfgBitrateKbps == bitrateTiers[1]),
+                binding.btnCfgBitrate2500 to (cfgBitrateKbps == bitrateTiers[2])
             )
         )
         highlightButtonGroup(
@@ -452,8 +463,13 @@ class HomeActivity : AppCompatActivity() {
         val ip = currentBoardIp()
         Thread {
             val cfgRes = sendBoardUdpCmd(ip, "GET_CONFIG", timeoutMs = 800)
-            val telemRes = if (cfgRes.first) sendBoardUdpCmd(ip, "TELEM", timeoutMs = 500) else Triple(false, -1L, "")
+            val caps = if (cfgRes.first) DeviceCapabilities.parse(sendBoardUdpCmd(ip, "GET_CAPS").third) else null
+            val telem = if (cfgRes.first && caps?.supports("telemetry") != false) {
+                sendBoardUdpCmd(ip, "TELEM", timeoutMs = 500).third
+            } else ""
             runOnUiThread {
+                if (ip != currentBoardIp()) return@runOnUiThread
+                applyRemoteControls(caps)
                 if (!cfgRes.first || !cfgRes.third.startsWith("{")) {
                     binding.tvBoardConfigSummary.text = "Camera offline ($ip:8556) · Local settings only"
                     binding.tvBoardConfigSummary.setTextColor(Color.parseColor("#FF9F0A"))
@@ -467,6 +483,7 @@ class HomeActivity : AppCompatActivity() {
                     val streaming = obj.optInt("streaming", 0) == 1
                     val fps = obj.optDouble("fps", 0.0)
                     cfgBitrateKbps = obj.optInt("bitrate", cfgBitrateKbps)
+                    cfgGop = obj.optInt("gop", cfgGop)
                     val aiOn = obj.optInt("ai_enabled", 0) == 1
                     val model = obj.optString("model", cfgAiModel)
                     if (model.isNotEmpty()) cfgAiModel = model
@@ -487,16 +504,14 @@ class HomeActivity : AppCompatActivity() {
 
                     updateSettingsButtonStates()
 
-                    val telemStr = if (telemRes.first && telemRes.third.startsWith("OK")) {
-                        telemRes.third.removePrefix("OK").trim()
-                    } else {
-                        "depth=0.0 temp=26.5"
-                    }
-
                     binding.tvBoardConfigSummary.text = buildString {
                         appendLine("Status: ${if (streaming) "Streaming" else "Idle"} (${String.format(Locale.US, "%.1f", fps)}fps) | Bitrate: ${cfgBitrateKbps}k | GOP: $cfgGop")
-                        appendLine("AI: ${if (aiOn) "ON" else "OFF"} ($cfgAiModel · ${String.format(Locale.US, "%.1fms/%.1ffps", inferMs, aiFps)}) | ISP: $cfgIspPreset")
-                        append("Highlights: $hlCount · Telemetry: $telemStr")
+                        if (caps?.models?.isEmpty() != true) {
+                            appendLine("AI: ${if (aiOn) "ON" else "OFF"} ($cfgAiModel · ${String.format(Locale.US, "%.1fms/%.1ffps", inferMs, aiFps)})")
+                        }
+                        if (caps?.supports("isp_preset") != false) appendLine("ISP: $cfgIspPreset")
+                        if (caps?.supports("highlights") != false) appendLine("Highlights: $hlCount")
+                        if (telem.startsWith("OK ")) append("Telemetry: ${telem.removePrefix("OK ")}")
                     }
                     binding.tvBoardConfigSummary.setTextColor(Color.parseColor("#30D158"))
                     if (showToast) {
@@ -508,6 +523,29 @@ class HomeActivity : AppCompatActivity() {
                 }
             }
         }.start()
+    }
+
+    private fun applyRemoteControls(caps: DeviceCapabilities?) {
+        val groups = mapOf(
+            "bitrate" to listOf(binding.btnCfgBitrate800, binding.btnCfgBitrate1500, binding.btnCfgBitrate2500),
+            "gop" to listOf(binding.btnCfgGop15, binding.btnCfgGop30, binding.btnCfgGop60),
+            "isp_preset" to listOf(binding.btnCfgIspNormal, binding.btnCfgIspAqua,
+                binding.btnCfgIspDehaze, binding.btnCfgIspLowlight),
+            "highlights" to listOf(binding.btnPullHighlights, binding.btnClearHighlights),
+            "idr" to listOf(binding.btnSendIdrNow)
+        )
+        for ((control, views) in groups) {
+            views.forEach { it.isEnabled = caps?.supports(control) != false }
+        }
+        val aiEnabled = caps?.models?.isEmpty() != true
+        binding.switchRemoteAi.isEnabled = aiEnabled
+        binding.seekCfgAiConf.isEnabled = aiEnabled
+        listOf(binding.btnCfgAiFast, binding.btnCfgAiBalanced, binding.btnCfgAiEco).forEach {
+            it.isEnabled = aiEnabled
+        }
+        for ((button, model) in cfgAiModelButtonPairs()) {
+            button.isEnabled = caps?.models?.containsKey(model) != false
+        }
     }
 
     private fun pullBoardHighlightsDialog() {
@@ -677,28 +715,29 @@ class HomeActivity : AppCompatActivity() {
     private fun scanLanForCameras() {
         binding.btnScanDevices.isEnabled = false
         binding.btnScanDevices.text = "Scanning…"
+        val preferredIp = currentBoardIp()
         Thread {
-            val candidates = LinkedHashSet<String>()
-            candidates.add("192.168.88.1")
+            val found = discoverCapabilities()
+            val candidates = linkedSetOf(preferredIp, "192.168.88.1", "10.42.0.1")
             val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
             val wifiNet = wifiBinder.findWifiNetwork()
-            if (wifiNet != null) {
+            if (found.isEmpty() && wifiNet != null) {
                 val lp = cm.getLinkProperties(wifiNet)
-                val v4 = lp?.linkAddresses?.mapNotNull { it.address as? Inet4Address }?.firstOrNull()
-                val host = v4?.hostAddress
-                if (host != null && host.count { it == '.' } == 3) {
+                val ipv4 = lp?.linkAddresses?.firstOrNull { it.address is Inet4Address && it.prefixLength == 24 }
+                val host = ipv4?.address?.hostAddress
+                if (host != null) {
                     val prefix = host.substringBeforeLast('.')
                     for (i in 1..254) candidates.add("$prefix.$i")
                 }
             }
 
-            val found = Collections.synchronizedList(ArrayList<Pair<String, Long>>())
+            val legacy = Collections.synchronizedList(ArrayList<String>())
             val pool = Executors.newFixedThreadPool(32)
-            for (ip in candidates) {
+            for (ip in candidates - found.keys) {
                 pool.execute {
                     val res = pingBoardUdp(ip, timeoutMs = 260)
                     if (res.first) {
-                        found.add(ip to res.second)
+                        legacy.add(ip)
                     }
                 }
             }
@@ -707,18 +746,22 @@ class HomeActivity : AppCompatActivity() {
                 pool.awaitTermination(3, java.util.concurrent.TimeUnit.SECONDS)
             } catch (_: InterruptedException) {
             }
+            val legacySnapshot = synchronized(legacy) { legacy.toList() }
+            val addresses = (found.keys + legacySnapshot).sorted()
 
             runOnUiThread {
                 binding.btnScanDevices.isEnabled = true
                 binding.btnScanDevices.text = "Scan network"
-                if (found.isEmpty()) {
+                if (addresses.isEmpty()) {
                     Toast.makeText(this, "No camera found. Check your Wi-Fi connection.", Toast.LENGTH_SHORT).show()
                 } else {
-                    val labels = found.map { "${it.first}  (${it.second} ms)" }.toTypedArray()
+                    val labels = addresses.map { ip ->
+                        found[ip]?.let { "${it.board} · $ip" } ?: ip
+                    }.toTypedArray()
                     AlertDialog.Builder(this)
-                        .setTitle("Cameras found (${found.size})")
+                        .setTitle("Cameras found (${addresses.size})")
                         .setItems(labels) { _, which ->
-                            val chosenIp = found[which].first
+                            val chosenIp = addresses[which]
                             getSharedPreferences("licheecam_prefs", MODE_PRIVATE)
                                 .edit().putString("board_ip", chosenIp).apply()
                             binding.etSettingsIp.setText(chosenIp)
@@ -733,16 +776,69 @@ class HomeActivity : AppCompatActivity() {
         }.start()
     }
 
+    private fun discoverCapabilities(): Map<String, DeviceCapabilities> {
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val network = wifiBinder.findWifiNetwork() ?: return emptyMap()
+        val link = cm.getLinkProperties(network)?.linkAddresses?.firstOrNull {
+            it.address is Inet4Address && it.prefixLength in 1..30
+        } ?: return emptyMap()
+        val broadcast = link.address.address.mapIndexed { index, byte ->
+            val hostBits = (8 * (index + 1) - link.prefixLength).coerceIn(0, 8)
+            (byte.toInt() or ((1 shl hostBits) - 1)).toByte()
+        }.toByteArray()
+        val found = LinkedHashMap<String, DeviceCapabilities>()
+        try {
+            DatagramSocket(null).use { socket ->
+                network.bindSocket(socket)
+                socket.bind(InetSocketAddress(link.address, 0))
+                socket.broadcast = true
+                val query = "GET_CAPS".toByteArray()
+                socket.send(DatagramPacket(query, query.size, InetAddress.getByAddress(broadcast), 8556))
+                val response = DatagramPacket(ByteArray(8192), 8192)
+                val deadline = android.os.SystemClock.elapsedRealtime() + 650
+                while (true) {
+                    val remaining = deadline - android.os.SystemClock.elapsedRealtime()
+                    if (remaining <= 0) break
+                    socket.soTimeout = remaining.toInt()
+                    response.length = response.data.size
+                    socket.receive(response)
+                    if (response.port != 8556) continue
+                    val ip = response.address.hostAddress ?: continue
+                    val reply = String(response.data, 0, response.length, Charsets.UTF_8)
+                    DeviceCapabilities.parse(reply)?.let { found[ip] = it }
+                }
+            }
+        } catch (_: SocketTimeoutException) {
+            // The discovery window ended.
+        } catch (_: java.io.IOException) {
+            // Unicast discovery remains usable if this network blocks broadcast.
+        }
+        return found
+    }
+
     private fun probeDeviceStatus() {
-        val ip = getSharedPreferences("licheecam_prefs", MODE_PRIVATE)
-            .getString("board_ip", "192.168.88.1") ?: "192.168.88.1"
+        val ip = currentBoardIp()
         binding.tvTopConnBadge.text = "● Checking…"
         binding.tvTopConnBadge.setTextColor(Color.parseColor("#FF9F0A"))
 
         Thread {
-            val result = pingBoardUdp(ip, timeoutMs = 800)
+            val capsResult = sendBoardUdpCmd(ip, "GET_CAPS")
+            val caps = DeviceCapabilities.parse(capsResult.third)
+            val result = if (caps != null) capsResult else pingBoardUdp(ip, timeoutMs = 800)
             runOnUiThread {
+                if (ip != currentBoardIp()) return@runOnUiThread
                 if (result.first) {
+                    caps?.let {
+                        HardwareProfiles.fromCapabilities(it)?.let { profile ->
+                            getSharedPreferences("licheecam_prefs", MODE_PRIVATE).edit()
+                                .putString("hardware_id", profile.id).apply()
+                            applyHardwareProfile(profile)
+                            updateHeroSub(ip)
+                        }
+                        binding.tvSpecVideoTitle.text = it.preview
+                        binding.tvSpecVideoSub.text = "${it.sensor} · H.264 over UDP"
+                    }
+                    applyRemoteControls(caps)
                     binding.tvTopConnBadge.text = "● Online · ${result.second}ms"
                     binding.tvTopConnBadge.setTextColor(Color.parseColor("#30D158"))
                 } else {
@@ -770,7 +866,7 @@ class HomeActivity : AppCompatActivity() {
             }
             val telem = sendBoardUdpCmd(ip, "TELEM", timeoutMs = 500)
             val report = buildString {
-                val netMode = if (ip.startsWith("10.")) "USB RNDIS" else if (hasWifi) "Wi-Fi route" else "No Wi-Fi detected"
+                val netMode = if (hasWifi) "Wi-Fi available" else "No Wi-Fi detected"
                 appendLine("Network route: $netMode")
                 appendLine("Control endpoint: $ip:8556 (five probes)")
                 if (rtts.isEmpty()) {
@@ -830,19 +926,26 @@ class HomeActivity : AppCompatActivity() {
     }
 
     private fun pingBoardUdp(ip: String, timeoutMs: Int): Triple<Boolean, Long, String> {
-        return sendBoardUdpCmd(ip, "STATUS", timeoutMs)
+        val reply = sendBoardUdpCmd(ip, "STATUS", timeoutMs)
+        if (!reply.first) return reply
+        return try {
+            if (JSONObject(reply.third).has("streaming")) reply else Triple(false, -1L, "")
+        } catch (_: org.json.JSONException) {
+            Triple(false, -1L, "")
+        }
     }
 
     private fun sendBoardUdpCmd(ip: String, cmd: String, timeoutMs: Int = 800): Triple<Boolean, Long, String> {
         var sock: DatagramSocket? = null
         return try {
-            sock = DatagramSocket().apply { soTimeout = timeoutMs }
-            if (!ip.startsWith("10.")) {
-                wifiBinder.bindSocketToWifi(sock)
+            val camera = InetAddress.getByName(ip)
+            sock = wifiBinder.openCameraSocket(camera).apply {
+                soTimeout = timeoutMs
+                connect(camera, 8556)
             }
             val t0 = System.currentTimeMillis()
             val out = cmd.toByteArray(Charsets.UTF_8)
-            sock.send(DatagramPacket(out, out.size, InetAddress.getByName(ip), 8556))
+            sock.send(DatagramPacket(out, out.size))
             val buf = ByteArray(8192)
             val resp = DatagramPacket(buf, buf.size)
             sock.receive(resp)

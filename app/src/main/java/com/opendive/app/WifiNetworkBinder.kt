@@ -4,13 +4,13 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
-import android.util.Log
 import java.net.DatagramSocket
+import java.net.InetAddress
+import java.net.InetSocketAddress
 
 /**
- * Finds the active Wi-Fi Network and binds UDP sockets to it so that
- * camera traffic is never routed over 4G/5G cellular data when the
- * camera AP has no internet access.
+ * Keeps local camera sockets on the interface that reaches the camera, including
+ * a camera hotspot that Android does not use as its default internet route.
  */
 class WifiNetworkBinder(context: Context) {
     private val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
@@ -27,35 +27,24 @@ class WifiNetworkBinder(context: Context) {
         return null
     }
 
-    fun bindSocketToWifi(socket: DatagramSocket): Boolean {
-        val wifiNet = findWifiNetwork() ?: return false
-        return try {
-            wifiNet.bindSocket(socket)
-            Log.i(TAG, "Bound UDP socket to Wi-Fi network: $wifiNet")
-            true
-        } catch (e: Exception) {
-            Log.w(TAG, "Failed to bind socket to Wi-Fi: ${e.message}")
-            false
-        }
-    }
-
-    fun bindProcessToWifi(): Boolean {
-        val wifiNet = findWifiNetwork() ?: return false
-        return try {
-            cm.bindProcessToNetwork(wifiNet)
-        } catch (e: Exception) {
-            false
-        }
-    }
-
-    fun clearProcessBinding() {
+    fun openCameraSocket(camera: InetAddress, localPort: Int = 0): DatagramSocket {
+        val socket = DatagramSocket(null)
         try {
-            cm.bindProcessToNetwork(null)
-        } catch (_: Exception) {
+            val wifi = findWifiNetwork()
+            val network = (listOfNotNull(wifi) + cm.allNetworks).firstOrNull { candidate ->
+                val capabilities = cm.getNetworkCapabilities(candidate)
+                capabilities != null &&
+                    !capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) &&
+                    cm.getLinkProperties(candidate)?.routes?.any { route ->
+                        route.destination.prefixLength > 0 && route.matches(camera)
+                    } == true
+            }
+            network?.bindSocket(socket)
+            socket.bind(InetSocketAddress(localPort))
+            return socket
+        } catch (e: Exception) {
+            socket.close()
+            throw e
         }
-    }
-
-    companion object {
-        private const val TAG = "WifiNetworkBinder"
     }
 }

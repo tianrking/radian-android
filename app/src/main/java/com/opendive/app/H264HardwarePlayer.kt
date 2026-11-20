@@ -281,8 +281,8 @@ class H264HardwarePlayer(
                         val fmt = mc.outputFormat
                         Log.i(TAG, "Decoder output format: $fmt")
                         if (fmt.containsKey(MediaFormat.KEY_WIDTH) && fmt.containsKey(MediaFormat.KEY_HEIGHT)) {
-                            val w = fmt.getInteger(MediaFormat.KEY_WIDTH)
-                            val h = fmt.getInteger(MediaFormat.KEY_HEIGHT)
+                            val w = visibleDimension(fmt, MediaFormat.KEY_WIDTH, "crop-left", "crop-right")
+                            val h = visibleDimension(fmt, MediaFormat.KEY_HEIGHT, "crop-top", "crop-bottom")
                             if (w > 0 && h > 0) {
                                 newWidth = w
                                 newHeight = h
@@ -462,6 +462,16 @@ class H264HardwarePlayer(
 
     companion object {
         private const val TAG = "H264HardwarePlayer"
+
+        private fun visibleDimension(format: MediaFormat, sizeKey: String, startKey: String, endKey: String): Int {
+            val codedSize = format.getInteger(sizeKey)
+            if (format.containsKey(startKey) && format.containsKey(endKey)) {
+                val start = format.getInteger(startKey)
+                val end = format.getInteger(endKey)
+                if (start in 0 until codedSize && end in start until codedSize) return end - start + 1
+            }
+            return codedSize
+        }
 
         fun extractSpsPps(data: ByteArray, len: Int): Pair<ByteArray?, ByteArray?> {
             var sps: ByteArray? = null

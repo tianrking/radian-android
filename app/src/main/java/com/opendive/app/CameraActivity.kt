@@ -201,7 +201,8 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
         }
 
         val prefs = getSharedPreferences("licheecam_prefs", MODE_PRIVATE)
-        val savedIp = prefs.getString("board_ip", "192.168.88.1") ?: "192.168.88.1"
+        val activeProfile = HardwareProfiles.byId(prefs.getString("hardware_id", null))
+        val savedIp = prefs.getString("board_ip", activeProfile.defaultIp) ?: activeProfile.defaultIp
         binding.etBoardIp.setText(savedIp)
 
         val defaultGrid = prefs.getBoolean("default_grid", false)
@@ -246,20 +247,10 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
             finish()
         }
 
-        binding.btnPresetAp.setOnClickListener { binding.etBoardIp.setText("192.168.88.1") }
+        binding.btnPresetAp.setOnClickListener { binding.etBoardIp.setText(activeProfile.defaultIp) }
         binding.btnPresetLan.setOnClickListener { binding.etBoardIp.setText("192.168.31.62") }
 
-        val activeProfile = HardwareProfiles.byId(prefs.getString("hardware_id", null))
-        val tiers = activeProfile.bitrateTiersKbps
-        val lowK = tiers.getOrElse(0) { 800 }
-        val medK = tiers.getOrElse(1) { 1500 }
-        val highK = tiers.getOrElse(2) { 2500 }
-        binding.btnBitrateLow.text = "${lowK}k"
-        binding.btnBitrateMed.text = "${medK}k"
-        binding.btnBitrateHigh.text = "${highK}k"
-        binding.btnBitrateLow.setOnClickListener { changeBitrate(lowK) }
-        binding.btnBitrateMed.setOnClickListener { changeBitrate(medK) }
-        binding.btnBitrateHigh.setOnClickListener { changeBitrate(highK) }
+        applyBitrateProfile(activeProfile)
 
         binding.btnHistogram.setOnClickListener {
             histogramEnabled = !histogramEnabled
@@ -893,6 +884,9 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
     }
 
     private fun updateAiUiState() {
+        val hasAi = modelInventory?.isEmpty() != true
+        binding.btnAiMode.isEnabled = hasAi
+        binding.switchAiMaster.isEnabled = hasAi
         updatingAiSwitch = true
         binding.switchAiMaster.isChecked = aiEnabled
         updatingAiSwitch = false
@@ -907,7 +901,7 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
             btn.setTextColor(if (selected) Color.WHITE else Color.parseColor("#8B949E"))
         }
 
-        val isClip = (aiModel == "clip")
+        val isClip = aiModel == "clip" && modelInventory?.containsKey("clip") != false
         binding.clipFilterSection.visibility = if (isClip) View.VISIBLE else View.GONE
         for ((btn, f) in clipFilterButtonPairs()) {
             val selected = (clipFilter == f)
@@ -1018,6 +1012,9 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
         streamClient.queryCapabilities { caps, legacyReply ->
             if (generation != connectionGeneration) return@queryCapabilities
             if (caps != null) {
+                streamClient.useCapabilities(caps)
+                applyDeviceControls(caps)
+                HardwareProfiles.fromCapabilities(caps)?.let { applyBitrateProfile(it) }
                 setModelInventory(caps.models)
                 binding.tvRadianCapabilities.text = "${caps.board} · ${caps.sensor} · ${caps.preview} · Radian 1.${caps.minor}"
                 binding.tvRadianCapabilities.visibility = View.VISIBLE
@@ -1056,6 +1053,29 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
         binding.surfaceView.translationY = panY
         binding.aiOverlay.translationX = panX
         binding.aiOverlay.translationY = panY
+    }
+
+    private fun applyBitrateProfile(profile: HardwareProfile) {
+        val buttons = listOf(binding.btnBitrateLow, binding.btnBitrateMed, binding.btnBitrateHigh)
+        for ((button, bitrate) in buttons.zip(profile.bitrateTiersKbps.toList())) {
+            button.text = "${bitrate}k"
+            button.setOnClickListener { changeBitrate(bitrate) }
+        }
+    }
+
+    private fun applyDeviceControls(caps: DeviceCapabilities?) {
+        val groups = mapOf(
+            "bitrate" to listOf(binding.btnBitrateLow, binding.btnBitrateMed, binding.btnBitrateHigh),
+            "isp" to listOf(binding.tvPillWb, binding.tvPillEv, binding.tvPillShutter, binding.tvPillIso,
+                binding.seekWb, binding.seekEv, binding.btnShutterLimit, binding.btnIsoLimit),
+            "scene_preset" to listOf(binding.btnPresetWide, binding.btnPresetMacro, binding.btnPresetNight,
+                binding.btnPresetTl),
+            "enhance" to listOf(binding.tvPillAqua, binding.switchAquaColor, binding.switchDehaze,
+                binding.switchDnr3d, binding.switchEis)
+        )
+        for ((control, views) in groups) {
+            views.forEach { it.isEnabled = caps?.supports(control) != false }
+        }
     }
 
     private fun changeBitrate(kbps: Int) {
@@ -1306,12 +1326,15 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
     }
 
     private fun startStreaming() {
-        val generation = ++connectionGeneration
+        ++connectionGeneration
         modelSelectionPending = false
         binding.tvRadianCapabilities.visibility = View.GONE
+        applyDeviceControls(null)
         setModelInventory(null)
-        val ip = binding.etBoardIp.text.toString().trim().ifEmpty { "192.168.88.1" }
-        getSharedPreferences("licheecam_prefs", MODE_PRIVATE)
+        val prefs = getSharedPreferences("licheecam_prefs", MODE_PRIVATE)
+        val profile = HardwareProfiles.byId(prefs.getString("hardware_id", null))
+        val ip = binding.etBoardIp.text.toString().trim().ifEmpty { profile.defaultIp }
+        prefs
             .edit()
             .putString("board_ip", ip)
             .apply()
@@ -1324,9 +1347,6 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
         binding.etBoardIp.isEnabled = false
 
         streamClient.start(ip)
-        uiHandler.postDelayed({
-            if (generation == connectionGeneration) syncBoardAiConfig(generation)
-        }, 400L)
     }
 
     private fun stopStreaming() {
@@ -1342,11 +1362,18 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
         binding.etBoardIp.isEnabled = true
     }
 
+    private var previousStreamState = OpenDiveStreamClient.State.IDLE
+
     override fun onStatsUpdated(stats: OpenDiveStreamClient.Stats) {
         binding.tvStatus.text = stats.message
         if (stats.state == OpenDiveStreamClient.State.PLAYING) {
             binding.tvPlaceholder.visibility = View.GONE
+            if (previousStreamState != stats.state && streamClient.isRunning()) {
+                modelSelectionPending = false
+                syncBoardAiConfig(++connectionGeneration)
+            }
         }
+        previousStreamState = stats.state
         binding.tvMetrics.text = String.format(
             Locale.US,
             "%dx%d · %.1f fps · %d kbps · Lost %d",

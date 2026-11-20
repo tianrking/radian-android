@@ -5,13 +5,18 @@ import org.json.JSONObject
 internal data class DeviceCapabilities(
     val minor: Int,
     val board: String,
+    val soc: String,
     val sensor: String,
     val preview: String,
     val models: Map<String, String>,
-    val acceptsClipEmbeddings: Boolean
+    val acceptsClipEmbeddings: Boolean,
+    val controls: Set<String>?
 ) {
+    fun supports(control: String): Boolean = controls == null || control in controls
+
     companion object {
         val modelId = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,30}")
+        private val controlId = Regex("[a-z][a-z0-9_]{0,63}")
 
         fun parse(reply: String): DeviceCapabilities? = try {
             val root = JSONObject(reply)
@@ -21,6 +26,17 @@ internal data class DeviceCapabilities(
             val ai = root.getJSONObject("ai")
             val minor = version.getInt("minor")
             require(version.getInt("major") == 1 && minor >= 1)
+            val controls: Set<String>? = if (minor >= 2) {
+                val advertised = root.getJSONArray("controls")
+                buildSet {
+                    for (i in 0 until advertised.length()) {
+                        val control = advertised.getString(i)
+                        require(controlId.matches(control) && add(control))
+                    }
+                }
+            } else {
+                null
+            }
             val entries = ai.getJSONArray("models")
             val inventory = LinkedHashMap<String, String>()
             for (i in 0 until entries.length()) {
@@ -39,8 +55,9 @@ internal data class DeviceCapabilities(
             val fps = video.getDouble("fps")
             require(width > 0 && height > 0 && fps.isFinite() && fps > 0)
             val rate = if (fps == fps.toInt().toDouble()) fps.toInt().toString() else fps.toString()
-            DeviceCapabilities(minor, device.getString("board"), device.getString("sensor"),
-                "${width}×${height} · $rate fps", inventory, acceptsClipEmbeddings)
+            DeviceCapabilities(minor, device.getString("board"), device.getString("soc"),
+                device.getString("sensor"), "${width}×${height} · $rate fps",
+                inventory, acceptsClipEmbeddings, controls)
         } catch (_: Exception) {
             null
         }
