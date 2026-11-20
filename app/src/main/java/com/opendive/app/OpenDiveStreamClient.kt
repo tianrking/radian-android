@@ -76,7 +76,7 @@ class OpenDiveStreamClient(
     private var boardIp: String = "192.168.88.1"
     /** 8556 unless the address was entered as "ip:port" (a camera started on another port). */
     @Volatile
-    private var ctrlPort = DEFAULT_CTRL_PORT
+    private var ctrlPort = CameraEndpoint.DEFAULT_CONTROL_PORT
     private val videoPort = 8555
     private val aiPort = 8557
 
@@ -182,18 +182,17 @@ class OpenDiveStreamClient(
     fun isRunning(): Boolean = running.get()
 
     fun start(targetIp: String) {
+        val endpoint = CameraEndpoint.parse(targetIp.trim().ifEmpty { "192.168.88.1" })
+        if (endpoint == null) {
+            currentState = State.ERROR
+            statusMessage = "Invalid camera address"
+            emitStats(0f, 0)
+            return
+        }
         if (running.getAndSet(true)) return
         capabilities = null
-        val target = targetIp.trim().ifEmpty { "192.168.88.1" }
-        val colon = target.lastIndexOf(':')
-        val port = if (colon > 0) target.substring(colon + 1).toIntOrNull() else null
-        if (port != null && port in 1..65535) {
-            boardIp = target.substring(0, colon)
-            ctrlPort = port
-        } else {
-            boardIp = target
-            ctrlPort = DEFAULT_CTRL_PORT
-        }
+        boardIp = endpoint.host
+        ctrlPort = endpoint.controlPort
         currentState = State.CONNECTING
         statusMessage = "Connecting to $boardIp…"
         demuxer.reset()
@@ -280,19 +279,29 @@ class OpenDiveStreamClient(
     }
 
     fun setEdgeAi(enabled: Boolean, mode: String? = null, onAck: ((String?) -> Unit)? = null) {
-        val cmd = if (enabled) "AI ON" else "AI OFF"
-        sendCommandAsync(boardIp, cmd) { reply ->
-            if (enabled) {
-                sendCommandAsync(boardIp, "AI SUB $aiPort")
-                if (!mode.isNullOrEmpty() && mode in listOf("stream", "ai", "eco")) {
-                    sendCommandAsync(boardIp, "MODE $mode")
-                }
-            }
-            onAck?.invoke(reply)
+        if (!supportsAi("power")) {
+            onAck?.invoke(null)
+            return
         }
+        val cmd = when {
+            !enabled -> "AI OFF"
+            supportsAi("mode") && (mode == "ai" || mode == "eco") -> "MODE $mode"
+            else -> "AI ON"
+        }
+        if (enabled && supportsAi("subscribe")) {
+            sendCommandAsync(boardIp, "AI SUB $aiPort") { reply ->
+                if (reply?.startsWith("OK AI SUB") == true) sendCommandAsync(boardIp, cmd, onAck)
+                else onAck?.invoke(reply)
+            }
+        } else sendCommandAsync(boardIp, cmd, onAck)
     }
 
     fun setAiModel(model: String, onAck: ((String?) -> Unit)? = null) {
+        if (!DeviceCapabilities.modelId.matches(model) || !supportsAi("select") ||
+            capabilities?.models?.containsKey(model) == false) {
+            onAck?.invoke(null)
+            return
+        }
         sendCommandAsync(boardIp, "AI MODEL $model", onAck)
     }
 
@@ -344,31 +353,43 @@ class OpenDiveStreamClient(
         capabilities = discovered
     }
 
+    internal fun queryModelCatalog(onResult: (List<CatalogModel>?) -> Unit) {
+        val discovered = capabilities ?: return onResult(null)
+        if (!discovered.supportsAi("catalog") || discovered.minor < 3) return onResult(null)
+        Thread({
+            val reply = runCatching {
+                val catalog = linkedMapOf<String, CatalogModel>()
+                var offset: Int? = 0
+                while (offset != null) {
+                    require(offset < 256 && capabilities === discovered)
+                    val raw = requireNotNull(request("GET_MODELS $offset", 600, 2))
+                    val (page, next) = DeviceCapabilities.catalogPage(raw, offset)
+                    for (entry in page) require(catalog.put(entry.model.id, entry) == null)
+                    offset = next
+                }
+                require(catalog.filterValues { it.installed }.mapValues { it.value.model.task } ==
+                    discovered.models.mapValues { it.value.task })
+                catalog.values.toList()
+            }.getOrNull()
+            mainHandler.post { onResult(reply) }
+        }, "RadianModelCatalog").start()
+    }
+
     private fun supports(control: String): Boolean = capabilities?.supports(control) != false
+    internal fun supportsAi(control: String): Boolean = capabilities?.supportsAi(control) != false
+    internal fun hasModelCatalog(): Boolean = capabilities?.let {
+        it.minor >= 3 && it.supportsAi("catalog")
+    } == true
 
     fun queryAiModels(onResult: (List<String>?, String?) -> Unit) {
         sendCommandAsync(boardIp, "AI LIST") { reply ->
-            if (reply == null || !reply.startsWith("{")) {
-                onResult(null, null)
-                return@sendCommandAsync
-            }
-            try {
-                val obj = JSONObject(reply)
-                val arr = obj.getJSONArray("models")
-                val models = ArrayList<String>()
-                for (i in 0 until arr.length()) {
-                    val m = arr.getString(i)
-                    if (DeviceCapabilities.modelId.matches(m) && m !in models) models.add(m)
-                }
-                val current = obj.optString("current", "").trim().ifEmpty { null }
-                onResult(models, current)
-            } catch (_: Exception) {
-                onResult(null, null)
-            }
+            val inventory = DeviceCapabilities.legacyInventory(reply)
+            onResult(inventory?.first, inventory?.second)
         }
     }
 
     fun setAiThreshold(conf: Float, nms: Float = 0.45f, onAck: ((String?) -> Unit)? = null) {
+        if (!supportsAi("threshold")) return
         val cmd = String.format(java.util.Locale.US, "AI THRESH %.2f %.2f", conf, nms)
         sendCommandAsync(boardIp, cmd, onAck)
     }
@@ -533,7 +554,9 @@ class OpenDiveStreamClient(
                     }
 
                     val segMask = parseSegMask(obj.optJSONObject("seg"))
-                    val res = AiFrameResult(model, w, h, inferMs, dets, segMask)
+                    val descriptor = capabilities?.models?.get(model) ?: DeviceModel.legacy(model)
+                    val res = AiFrameResult(model, w, h, inferMs, dets, segMask,
+                        descriptor.task, descriptor.label)
                     val now = System.currentTimeMillis()
                     if (recorder.isRecording() && dets.isNotEmpty()) {
                         val relSec = ((now - recStartMs) / 1000L).toInt().coerceAtLeast(0)
@@ -643,6 +666,17 @@ class OpenDiveStreamClient(
                 soTimeout = 600
             }
             ctrlSocket = csock
+
+            val reply = sendAndRecv(csock, addr, "GET_CAPS")
+            val advertised = reply?.let(DeviceCapabilities::parse)
+            if ((reply?.startsWith("{") == true && advertised == null) || advertised?.supportsUdpH264 == false) {
+                currentState = State.ERROR
+                statusMessage = if (advertised == null) "Incompatible camera protocol"
+                    else "Camera does not offer H.264 UDP preview"
+                emitStats(0f, 0)
+                return
+            }
+            capabilities = advertised
 
             var started = false
 
@@ -781,6 +815,5 @@ class OpenDiveStreamClient(
 
     companion object {
         private const val TAG = "OpenDiveStreamClient"
-        private const val DEFAULT_CTRL_PORT = 8556
     }
 }

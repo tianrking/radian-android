@@ -1,5 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="classification_labels">
+        <item quantity="one">%d label</item>
+        <item quantity="other">%d labels</item>
+    </plurals>
+    <plurals name="motion_regions">
+        <item quantity="one">%d motion region</item>
+        <item quantity="other">%d motion regions</item>
+    </plurals>
+    <plurals name="camera_model_entries">
+        <item quantity="one">%d entry</item>
+        <item quantity="other">%d entries</item>
+    </plurals>
     <plurals name="scene_matches">
         <item quantity="one">%d match</item>
         <item quantity="other">%d matches</item>

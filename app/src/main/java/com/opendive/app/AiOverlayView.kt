@@ -71,8 +71,12 @@ data class AiFrameResult(
     val srcHeight: Int,
     val inferMs: Float,
     val dets: List<AiDetection>,
-    val segMask: AiSegMask? = null
-)
+    val segMask: AiSegMask? = null,
+    val task: String = DeviceModel.legacy(model).task,
+    val modelLabel: String = model
+) {
+    val isSearch: Boolean get() = task == "open_vocab_search"
+}
 
 /**
  * DJI / tactical-HUD style detection, segmentation mask, skeleton, OBB, OCR, and classification overlay.
@@ -230,7 +234,7 @@ class AiOverlayView @JvmOverloads constructor(
     fun updateDetections(result: AiFrameResult?) {
         latestResult = result
         lastUpdateMs = System.currentTimeMillis()
-        if (result != null && result.model == "clip") clipRenderer.setResult(result) else clipRenderer.reset()
+        if (result?.isSearch == true) clipRenderer.setResult(result) else clipRenderer.reset()
         invalidate()
     }
 
@@ -282,30 +286,19 @@ class AiOverlayView @JvmOverloads constructor(
             drawSegMask(canvas, mask, vw, vh)
         }
 
-        val modelLabel = when (res.model) {
-            "yolo11n" -> "YOLO11n · Object detection"
-            "yolo26n" -> "YOLO26n · End-to-end detection"
-            "yolov8n" -> "YOLOv8n · Object detection"
-            "yolov5s" -> "YOLOv5s · Object detection"
-            "seg" -> "Segmentation"
-            "pose" -> "Pose estimation"
-            "hand" -> "Hand landmarks"
-            "face" -> "Face detection"
-            "emotion" -> "Expression recognition"
-            "obb" -> "Oriented boxes"
-            "ocr" -> "Text recognition"
-            "qrcode" -> "QR detection"
-            "marine" -> "Marine classification"
-            "clip" -> "MobileCLIP search"
-            else -> res.model
-        }
+        val modelLabel = res.modelLabel
 
         // Live TPU badge positioned below top HUD bar (60dp from top)
         val resultCount = res.dets.size
-        val countFormat = if (res.model == "clip") R.plurals.scene_matches else R.plurals.object_detections
+        val countFormat = when (res.task) {
+            "open_vocab_search" -> R.plurals.scene_matches
+            "image_classification" -> R.plurals.classification_labels
+            "motion_detection" -> R.plurals.motion_regions
+            else -> R.plurals.object_detections
+        }
         val badgeText = String.format(
             Locale.US,
-            if (res.model == "clip") "%s · %.0f ms · %s" else "%s · %.1f ms · %s",
+            if (res.isSearch) "%s · %.0f ms · %s" else "%s · %.1f ms · %s",
             modelLabel,
             res.inferMs,
             resources.getQuantityString(countFormat, resultCount, resultCount)
@@ -319,7 +312,7 @@ class AiOverlayView @JvmOverloads constructor(
 
         // Open-vocabulary search: regions, name tags and the list of matches. The renderer eases
         // towards each new result, so keep drawing while it is still moving.
-        if (res.model == "clip") {
+        if (res.isSearch) {
             if (clipRenderer.draw(canvas, vw, vh, mirrorX, flipY, bx, by + bh + 6f * density)) {
                 postInvalidateOnAnimation()
             }
@@ -327,13 +320,13 @@ class AiOverlayView @JvmOverloads constructor(
         }
 
         // Marine classification mode: render Top-N floating card beneath status pill (no screen-wide bbox)
-        if (res.model == "marine") {
+        if (res.task == "image_classification") {
             drawMarineTopNCard(canvas, res.dets, bx, by + bh + 6f * density, vw)
             return
         }
 
         // Segmentation mode: no rectangular boxes or corner reticles, only sleek class pills + bottom-left legend
-        if (res.model == "seg") {
+        if (res.task == "segmentation") {
             drawSegAnnotations(canvas, res, sx, sy, vw, vh)
             return
         }
@@ -354,12 +347,12 @@ class AiOverlayView @JvmOverloads constructor(
             val right = (maxOf(srcX1, srcX2) * sx).coerceIn(0f, vw)
             val bottom = (maxOf(srcY1, srcY2) * sy).coerceAtLeast(top + 4f * density).coerceIn(0f, vh)
 
-            when (res.model) {
-                "obb" -> drawObbDetection(canvas, d, res, sx, sy, vw, vh, left, top, right, bottom)
-                "hand" -> drawHandDetection(canvas, d, res, sx, sy, vw, vh, left, top, right, bottom)
-                "pose" -> drawPoseDetection(canvas, d, res, sx, sy, vw, vh, left, top, right, bottom)
-                "emotion" -> drawEmotionDetection(canvas, d, res, sx, sy, vw, vh, left, top, right, bottom)
-                "ocr" -> drawOcrDetection(canvas, d, vw, vh, left, top, right, bottom)
+            when (res.task) {
+                "oriented_object_detection" -> drawObbDetection(canvas, d, res, sx, sy, vw, vh, left, top, right, bottom)
+                "hand_landmarks" -> drawHandDetection(canvas, d, res, sx, sy, vw, vh, left, top, right, bottom)
+                "pose_estimation" -> drawPoseDetection(canvas, d, res, sx, sy, vw, vh, left, top, right, bottom)
+                "facial_expression" -> drawEmotionDetection(canvas, d, res, sx, sy, vw, vh, left, top, right, bottom)
+                "text_recognition" -> drawOcrDetection(canvas, d, vw, vh, left, top, right, bottom)
                 else -> drawStandardDetection(canvas, d, res, sx, sy, vw, vh, left, top, right, bottom)
             }
         }

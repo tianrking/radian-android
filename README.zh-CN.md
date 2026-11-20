@@ -21,12 +21,23 @@ OpenRadian 是 Radian 相机的 Android 客户端。手机直接访问相机预�
 
 遇到视频未进入播放时，确认手机能访问板卡 IP，并退出另一台客户端上的 UDP 取景。参考固件同时向一个 UDP 视频接收端推流。手机断线或板端视频服务恢复后，App 会尝试自动接回。
 
+### 接入另一款 Radian 相机
+
+在设备页通过发现或手动地址连接。App 读取 `GET_CAPS`，确认相机提供 H.264 和 `udp-ts` 后再打开取景。选择模型时，App 原样发送设备公布的 ID。分类、姿态、分割、文字和场景搜索等结果按任务类型绘制。设备声明了相应 AI 命令时，界面才开放选择、开关、性能档或阈值控制。v1.1/v1.2 继续使用既有能力字段，旧版可从 `AI LIST` 读取清单。
+
+`Model catalog` 会依次读取设备声明的 `GET_MODELS` 分页。**Ready** 可直接选择，**Setup required** 需要先在板端安装。接入新硬件时只需要在产品端实现协议并公布能力，手机端的模型选择器和任务渲染器可以继续使用。 [Radian 1.3 接入规则](https://github.com/tianrking/radian-protocol/blob/main/spec/v1.3.md)
+
+![OpenRadian 从 RV1126B 查询 Radian 1.3 模型目录，显示已安装的 ResNet-50 和场景运动检测](docs/images/rv1126b-model-catalog.jpg)
+
+OpenRadian 1.5 已在 RV1126B 和使用自定义模型 ID 的协议模拟设备上联调。模拟设备公布 `vendor-motion-x`，手机完成按 ID 选择、订阅和事件接收，并按设备声明使用 AI 开关。[模拟设备能力样例](https://github.com/tianrking/radian-protocol/blob/main/fixtures/generic-v13-caps.json) · [RV1126B 实时分类截图](docs/images/rv1126b-resnet-preview.jpg)
+
 ## 代码架构
 
 | 模块 | 职责 |
 | --- | --- |
 | `WifiNetworkBinder`、`HomeActivity` | 将相机流量绑定到 Wi-Fi，发现同一 IPv4 网段的设备 |
-| `OpenDiveStreamClient`、`DeviceCapabilities` | 读取设备能力，维持预览会话，接收视频与 AI 事件 |
+| `OpenDiveStreamClient`、`DeviceCapabilities` | 协商传输、解析命令能力，读取已装模型和分页目录 |
+| `CameraModelPicker`、`AiOverlayView` | 选择设备公布的模型，按任务类型绘制事件 |
 | `TsDemuxer`、`PreviewFrameQueue`、`H264HardwarePlayer` | 提取 H.264 访问单元，控制待解码帧，交给 MediaCodec |
 | `Mp4Recorder`、`MediaStoreHelper` | 写入 MP4、管理录像和照片 |
 

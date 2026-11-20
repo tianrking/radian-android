@@ -39,6 +39,12 @@ The interface defaults to English. Search still accepts English and Chinese phra
 
 Radian 1.2 cameras can be discovered by IPv4 broadcast. The app uses the active preview profile, installed model inventory and advertised camera controls. Earlier cameras retain the unicast and legacy `AI LIST` paths. The app checks the advertised embedding space and dimensions before syncing custom search vectors.
 
+OpenRadian 1.5 negotiates H.264 over UDP MPEG-TS before starting preview. The model picker uses each camera's own model IDs, and the overlay chooses a renderer from the advertised task. On a Radian 1.3 camera, the optional **Model catalog** reads paged `GET_MODELS` data and indicates which entries are ready. The AI panel follows the declared command families. [Radian 1.3 integration](https://github.com/tianrking/radian-protocol/blob/main/spec/v1.3.md)
+
+![OpenRadian 1.5 model catalog on the RV1126B reference camera](docs/images/rv1126b-model-catalog.jpg)
+
+The Android integration check used the RV1126B camera and a protocol fixture that advertises a custom motion model ID. [Fixture capabilities](https://github.com/tianrking/radian-protocol/blob/main/fixtures/generic-v13-caps.json) · [RV1126B live classification](docs/images/rv1126b-resnet-preview.jpg)
+
 If Android asks whether to stay connected to a camera hotspot without internet access, choose to keep using the Wi-Fi network.
 
 To connect directly to RV1126B, join the board hotspot from **Wi-Fi settings**, select the RV1126B hardware profile or scan the network, then tap **Open viewfinder**. For either board, enter its actual IPv4 address in Settings when connecting over a shared LAN. The camera supports a single UDP preview destination. Close another UDP viewfinder before connecting this app.
@@ -49,6 +55,7 @@ To connect directly to RV1126B, join the board hotspot from **Wi-Fi settings**, 
 | --- | --- |
 | `WifiNetworkBinder`, `HomeActivity` | Keep camera traffic on Wi-Fi and discover devices on the local IPv4 subnet |
 | `OpenDiveStreamClient`, `DeviceCapabilities` | Negotiate preview and AI features, maintain the session and receive video and AI UDP |
+| `CameraModelPicker`, `AiOverlayView` | Select camera-advertised IDs and render results by task |
 | `TsDemuxer`, `PreviewFrameQueue`, `H264HardwarePlayer` | Extract H.264 access units, bound pending frames, and decode with MediaCodec |
 | `Mp4Recorder`, `MediaStoreHelper` | Write recordings and manage clips and photos |
 

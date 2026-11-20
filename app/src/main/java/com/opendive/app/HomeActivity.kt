@@ -59,7 +59,11 @@ class HomeActivity : AppCompatActivity() {
     private var cfgBitrateKbps = 1500
     private var cfgGop = 15
     private var cfgIspPreset = "normal"
-    private var cfgAiModel = "yolo11n"
+    private var cfgAiModel = ""
+    private var remoteModels = emptyMap<String, DeviceModel>()
+    private var remoteModelHost: String? = null
+    private var remoteCapabilities: DeviceCapabilities? = null
+    private var remoteControlsKnown = false
     private var cfgAiIntervalMs = 33
     private var cfgAiConfPct = 35
     private var bitrateTiers = HardwareProfiles.ALL.first().bitrateTiersKbps
@@ -291,8 +295,10 @@ class HomeActivity : AppCompatActivity() {
             sendRemoteCommand(if (checked) "AI ON" else "AI OFF", if (checked) "Camera AI enabled" else "Camera AI disabled")
         }
 
-        for ((btn, modelName) in cfgAiModelButtonPairs()) {
-            btn.setOnClickListener { setRemoteAiModel(modelName) }
+        binding.btnChooseRemoteAiModel.setOnClickListener {
+            if (remoteModelHost == currentBoardIp()) {
+                showCameraModelPicker(this, remoteModels, cfgAiModel, ::setRemoteAiModel)
+            }
         }
 
         binding.btnCfgAiFast.setOnClickListener { setRemoteAiInterval(prefs, 33, "Performance (15 fps)") }
@@ -368,8 +374,7 @@ class HomeActivity : AppCompatActivity() {
     }
 
     private fun setRemoteAiModel(model: String) {
-        cfgAiModel = model
-        updateSettingsButtonStates()
+        if (remoteModelHost != currentBoardIp() || model !in remoteModels) return
         sendRemoteCommand("AI MODEL $model", "Camera model: $model")
     }
 
@@ -407,23 +412,6 @@ class HomeActivity : AppCompatActivity() {
         }
     }
 
-    private fun cfgAiModelButtonPairs(): List<Pair<MaterialButton, String>> = listOf(
-        binding.btnCfgAiYolo11 to "yolo11n",
-        binding.btnCfgAiYolo26 to "yolo26n",
-        binding.btnCfgAiYolo8 to "yolov8n",
-        binding.btnCfgAiYolo5 to "yolov5s",
-        binding.btnCfgAiSeg to "seg",
-        binding.btnCfgAiPose to "pose",
-        binding.btnCfgAiHand to "hand",
-        binding.btnCfgAiFace to "face",
-        binding.btnCfgAiEmotion to "emotion",
-        binding.btnCfgAiObb to "obb",
-        binding.btnCfgAiOcr to "ocr",
-        binding.btnCfgAiQrcode to "qrcode",
-        binding.btnCfgAiMarine to "marine",
-        binding.btnCfgAiClip to "clip"
-    )
-
     private fun updateSettingsButtonStates() {
         highlightButtonGroup(
             listOf(
@@ -447,9 +435,7 @@ class HomeActivity : AppCompatActivity() {
                 binding.btnCfgIspLowlight to (cfgIspPreset == "night")
             )
         )
-        highlightButtonGroup(
-            cfgAiModelButtonPairs().map { (btn, modelName) -> btn to (cfgAiModel == modelName) }
-        )
+        binding.btnChooseRemoteAiModel.text = remoteModels[cfgAiModel]?.description ?: "Choose camera model"
         highlightButtonGroup(
             listOf(
                 binding.btnCfgAiFast to (cfgAiIntervalMs <= 50),
@@ -464,12 +450,16 @@ class HomeActivity : AppCompatActivity() {
         Thread {
             val cfgRes = sendBoardUdpCmd(ip, "GET_CONFIG", timeoutMs = 800)
             val caps = if (cfgRes.first) DeviceCapabilities.parse(sendBoardUdpCmd(ip, "GET_CAPS").third) else null
+            val legacy = if (cfgRes.first && caps == null)
+                DeviceCapabilities.legacyInventory(sendBoardUdpCmd(ip, "AI LIST").third) else null
             val telem = if (cfgRes.first && caps?.supports("telemetry") != false) {
                 sendBoardUdpCmd(ip, "TELEM", timeoutMs = 500).third
             } else ""
             runOnUiThread {
                 if (ip != currentBoardIp()) return@runOnUiThread
-                applyRemoteControls(caps)
+                remoteModels = caps?.models ?: legacy?.first.orEmpty().associateWith(DeviceModel::legacy)
+                remoteModelHost = ip
+                applyRemoteControls(caps, cfgRes.first && (caps != null || legacy != null))
                 if (!cfgRes.first || !cfgRes.third.startsWith("{")) {
                     binding.tvBoardConfigSummary.text = "Camera offline ($ip:8556) · Local settings only"
                     binding.tvBoardConfigSummary.setTextColor(Color.parseColor("#FF9F0A"))
@@ -525,26 +515,26 @@ class HomeActivity : AppCompatActivity() {
         }.start()
     }
 
-    private fun applyRemoteControls(caps: DeviceCapabilities?) {
+    private fun applyRemoteControls(caps: DeviceCapabilities?, connected: Boolean) {
+        remoteCapabilities = caps
+        remoteControlsKnown = connected
         val groups = mapOf(
             "bitrate" to listOf(binding.btnCfgBitrate800, binding.btnCfgBitrate1500, binding.btnCfgBitrate2500),
             "gop" to listOf(binding.btnCfgGop15, binding.btnCfgGop30, binding.btnCfgGop60),
-            "isp_preset" to listOf(binding.btnCfgIspNormal, binding.btnCfgIspAqua,
+            "enhance" to listOf(binding.btnCfgIspNormal, binding.btnCfgIspAqua,
                 binding.btnCfgIspDehaze, binding.btnCfgIspLowlight),
             "highlights" to listOf(binding.btnPullHighlights, binding.btnClearHighlights),
             "idr" to listOf(binding.btnSendIdrNow)
         )
         for ((control, views) in groups) {
-            views.forEach { it.isEnabled = caps?.supports(control) != false }
+            views.forEach { it.isEnabled = connected && caps?.supports(control) != false }
         }
-        val aiEnabled = caps?.models?.isEmpty() != true
-        binding.switchRemoteAi.isEnabled = aiEnabled
-        binding.seekCfgAiConf.isEnabled = aiEnabled
+        val hasModels = remoteModels.isNotEmpty()
+        binding.switchRemoteAi.isEnabled = hasModels && caps?.supportsAi("power") != false
+        binding.seekCfgAiConf.isEnabled = hasModels && caps?.supportsAi("threshold") != false
+        binding.btnChooseRemoteAiModel.isEnabled = hasModels && caps?.supportsAi("select") != false
         listOf(binding.btnCfgAiFast, binding.btnCfgAiBalanced, binding.btnCfgAiEco).forEach {
-            it.isEnabled = aiEnabled
-        }
-        for ((button, model) in cfgAiModelButtonPairs()) {
-            button.isEnabled = caps?.models?.containsKey(model) != false
+            it.isEnabled = hasModels && caps?.supportsAi("interval") != false
         }
     }
 
@@ -659,7 +649,6 @@ class HomeActivity : AppCompatActivity() {
                 cfgBitrateKbps = 1500
                 cfgGop = 30
                 cfgIspPreset = "normal"
-                cfgAiModel = "yolo11n"
                 cfgAiIntervalMs = 33
                 cfgAiConfPct = 35
                 binding.seekCfgAiConf.progress = 20
@@ -667,18 +656,22 @@ class HomeActivity : AppCompatActivity() {
                 updateSettingsButtonStates()
 
                 val ip = currentBoardIp()
+                val commands = if (remoteControlsKnown && remoteModelHost == ip) {
+                    listOf("bitrate" to "BITRATE 1500", "gop" to "GOP 30",
+                        "enhance" to "ENHANCE 0 0 0 0 0", "isp_preset" to "ISP PRESET normal")
+                        .filter { (control, _) -> remoteCapabilities?.supports(control) != false }
+                } else emptyList()
                 Thread {
-                    sendBoardUdpCmd(ip, "BITRATE 1500")
-                    sendBoardUdpCmd(ip, "GOP 30")
-                    sendBoardUdpCmd(ip, "ENHANCE 0 0 0 0 0")
-                    val res = sendBoardUdpCmd(ip, "ISP PRESET normal")
+                    val applied = commands.map { (_, command) -> sendBoardUdpCmd(ip, command) }
+                        .count { it.first && it.third.startsWith("OK") }
                     runOnUiThread {
                         Toast.makeText(
                             this,
-                            if (res.first) "Default settings restored and sent to the camera" else "Local defaults restored. Camera offline.",
+                            if (applied > 0) "Local defaults restored · $applied camera settings applied"
+                            else "Local defaults restored",
                             Toast.LENGTH_SHORT
                         ).show()
-                        if (res.first) syncBoardConfigInSettings()
+                        if (applied > 0) syncBoardConfigInSettings()
                     }
                 }.start()
             }
@@ -838,7 +831,9 @@ class HomeActivity : AppCompatActivity() {
                         binding.tvSpecVideoTitle.text = it.preview
                         binding.tvSpecVideoSub.text = "${it.sensor} · H.264 over UDP"
                     }
-                    applyRemoteControls(caps)
+                    remoteModels = caps?.models.orEmpty()
+                    remoteModelHost = ip
+                    applyRemoteControls(caps, caps != null)
                     binding.tvTopConnBadge.text = "● Online · ${result.second}ms"
                     binding.tvTopConnBadge.setTextColor(Color.parseColor("#30D158"))
                 } else {
@@ -936,12 +931,13 @@ class HomeActivity : AppCompatActivity() {
     }
 
     private fun sendBoardUdpCmd(ip: String, cmd: String, timeoutMs: Int = 800): Triple<Boolean, Long, String> {
+        val endpoint = CameraEndpoint.parse(ip) ?: return Triple(false, -1L, "")
         var sock: DatagramSocket? = null
         return try {
-            val camera = InetAddress.getByName(ip)
+            val camera = InetAddress.getByName(endpoint.host)
             sock = wifiBinder.openCameraSocket(camera).apply {
                 soTimeout = timeoutMs
-                connect(camera, 8556)
+                connect(camera, endpoint.controlPort)
             }
             val t0 = System.currentTimeMillis()
             val out = cmd.toByteArray(Charsets.UTF_8)

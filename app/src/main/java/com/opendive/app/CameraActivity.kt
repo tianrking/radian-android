@@ -74,11 +74,12 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
     private var enhanceFlags = EnhanceFlags()
 
     private var aiEnabled = false
-    private var aiModel = "yolo11n"
+    private var aiModel = ""
     private var connectionGeneration = 0
     private var modelSelectionPending = false
-    private var modelInventory: Map<String, String>? = null
-    private val extraModelButtons = mutableListOf<Pair<MaterialButton, String>>()
+    private var modelInventory = emptyMap<String, DeviceModel>()
+    private var clipEmbeddingModel: String? = null
+    private var aiPowerPending = false
     private var clipFilter = "all"
     private var aiPowerMode = "ai"
     private var aiConfPercent = 35
@@ -332,18 +333,28 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
 
         binding.switchAiMaster.setOnCheckedChangeListener { _, isChecked ->
             if (updatingAiSwitch) return@setOnCheckedChangeListener
-            aiEnabled = isChecked
-            if (!aiEnabled) {
-                binding.aiOverlay.clear()
-            }
-            updateAiUiState()
-            if (streamClient.isRunning()) {
-                streamClient.setEdgeAi(aiEnabled, if (aiEnabled) aiPowerMode else "stream")
-            }
+            requestAiPower(isChecked, aiPowerMode)
         }
 
-        for ((btn, modelName) in aiModelButtonPairs()) {
-            btn.setOnClickListener { selectAiModel(modelName) }
+        binding.btnChooseAiModel.setOnClickListener {
+            showCameraModelPicker(this, modelInventory, aiModel, ::selectAiModel)
+        }
+        binding.btnModelCatalog.setOnClickListener {
+            val generation = connectionGeneration
+            streamClient.queryModelCatalog { items ->
+                if (generation != connectionGeneration) return@queryModelCatalog
+                if (items == null) {
+                    Toast.makeText(this, "Camera model catalog is unavailable.", Toast.LENGTH_SHORT).show()
+                    return@queryModelCatalog
+                }
+                val rows = items.map {
+                    val state = if (it.installed) "Ready" else "Setup required"
+                    "${it.model.description} · ${it.kind} · $state"
+                }
+                AlertDialog.Builder(this).setTitle("Camera model catalog")
+                    .setItems(rows.toTypedArray(), null)
+                    .setPositiveButton(android.R.string.ok, null).show()
+            }
         }
         for ((btn, filter) in clipFilterButtonPairs()) {
             btn.setOnClickListener { selectClipFilter(filter) }
@@ -718,23 +729,6 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
             .show()
     }
 
-    private fun aiModelButtonPairs(): List<Pair<MaterialButton, String>> = listOf(
-        binding.btnModelYolo11 to "yolo11n",
-        binding.btnModelYolo26 to "yolo26n",
-        binding.btnModelYolo8 to "yolov8n",
-        binding.btnModelYolo5 to "yolov5s",
-        binding.btnModelSeg to "seg",
-        binding.btnModelPose to "pose",
-        binding.btnModelHand to "hand",
-        binding.btnModelFace to "face",
-        binding.btnModelEmotion to "emotion",
-        binding.btnModelObb to "obb",
-        binding.btnModelOcr to "ocr",
-        binding.btnModelQrcode to "qrcode",
-        binding.btnModelMarine to "marine",
-        binding.btnModelClip to "clip"
-    )
-
     private fun clipFilterButtonPairs(): List<Pair<MaterialButton, String>> = listOf(
         binding.btnClipFilterAll to "all",
         binding.btnClipFilterUnderwater to "underwater",
@@ -742,7 +736,7 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
     )
 
     private fun selectAiModel(model: String) {
-        if (!streamClient.isRunning() || modelSelectionPending || modelInventory?.containsKey(model) == false) return
+        if (!streamClient.isRunning() || modelSelectionPending || aiPowerPending || model !in modelInventory) return
         modelSelectionPending = true
         val generation = connectionGeneration
         streamClient.setAiModel(model) { reply ->
@@ -753,32 +747,20 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
                 return@setAiModel
             }
             aiModel = model
-            aiEnabled = true
             binding.aiOverlay.clear()
             updateAiUiState()
-            streamClient.setEdgeAi(true, aiPowerMode)
-            if (model == "clip") {
+            if (!aiEnabled && streamClient.supportsAi("power")) requestAiPower(true, aiPowerMode)
+            if (modelInventory[model]?.task == "open_vocab_search") {
                 syncClipFilterFromBoard()
                 // The camera only knows whether it can report regions once the model is loaded.
-                clipController.resync()
+                clipController.onConnected(aiModel == clipEmbeddingModel)
             }
         }
     }
 
-    private fun setModelInventory(inventory: Map<String, String>?) {
+    private fun setModelInventory(inventory: Map<String, DeviceModel>) {
         modelInventory = inventory
-        binding.layoutExtraAiModels.removeAllViews()
-        extraModelButtons.clear()
-        val builtInIds = aiModelButtonPairs().map { it.second }.toSet()
-        for ((id, label) in inventory.orEmpty()) {
-            if (id in builtInIds) continue
-            val button = MaterialButton(this).apply {
-                text = label
-                setOnClickListener { selectAiModel(id) }
-            }
-            binding.layoutExtraAiModels.addView(button)
-            extraModelButtons.add(button to id)
-        }
+        if (aiModel !in inventory) aiModel = inventory.keys.firstOrNull().orEmpty()
         updateAiUiState()
     }
 
@@ -837,6 +819,7 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
     }
 
     private fun selectClipFilter(filter: String) {
+        if (!streamClient.supportsAi("clip_presets")) return
         clipFilter = filter
         updateAiUiState()
         if (streamClient.isRunning()) {
@@ -845,6 +828,7 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
     }
 
     private fun syncClipFilterFromBoard() {
+        if (!streamClient.supportsAi("clip_presets")) return
         streamClient.queryClipPrompts { raw ->
             if (raw.isNullOrEmpty() || !raw.startsWith("{")) return@queryClipPrompts
             try {
@@ -860,13 +844,25 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
     }
 
     private fun selectAiPowerMode(mode: String) {
-        aiPowerMode = mode
-        if (!aiEnabled) {
-            aiEnabled = true
-        }
+        requestAiPower(true, mode)
+    }
+
+    private fun requestAiPower(enabled: Boolean, mode: String) {
+        if (!streamClient.isRunning() || aiPowerPending || !streamClient.supportsAi("power")) return
+        aiPowerPending = true
         updateAiUiState()
-        if (streamClient.isRunning()) {
-            streamClient.setEdgeAi(true, aiPowerMode)
+        val generation = connectionGeneration
+        streamClient.setEdgeAi(enabled, mode) { reply ->
+            if (generation != connectionGeneration) return@setEdgeAi
+            aiPowerPending = false
+            if (reply?.startsWith("OK ") == true) {
+                aiEnabled = enabled
+                aiPowerMode = mode
+                if (!enabled) binding.aiOverlay.clear()
+            } else {
+                Toast.makeText(this, "Camera AI command failed.", Toast.LENGTH_SHORT).show()
+            }
+            updateAiUiState()
         }
     }
 
@@ -884,9 +880,21 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
     }
 
     private fun updateAiUiState() {
-        val hasAi = modelInventory?.isEmpty() != true
-        binding.btnAiMode.isEnabled = hasAi
-        binding.switchAiMaster.isEnabled = hasAi
+        val hasAi = modelInventory.isNotEmpty()
+        binding.btnAiMode.isEnabled = hasAi || streamClient.hasModelCatalog()
+        binding.btnModelCatalog.visibility = if (streamClient.hasModelCatalog()) View.VISIBLE else View.GONE
+        val canPower = hasAi && streamClient.supportsAi("power") && !aiPowerPending
+        binding.switchAiMaster.isEnabled = canPower
+        binding.btnChooseAiModel.isEnabled = hasAi && streamClient.supportsAi("select") && !aiPowerPending
+        binding.btnChooseAiModel.text = modelInventory[aiModel]?.description ?: "Choose model"
+        val hasThreshold = hasAi && streamClient.supportsAi("threshold")
+        binding.seekAiConf.visibility = if (hasThreshold) View.VISIBLE else View.GONE
+        binding.tvAiConfLabel.visibility = binding.seekAiConf.visibility
+        val hasModes = hasAi && streamClient.supportsAi("mode")
+        binding.layoutAiPerformance.visibility = if (hasModes) View.VISIBLE else View.GONE
+        binding.tvAiPerformance.visibility = binding.layoutAiPerformance.visibility
+        binding.btnAiSpeedFast.isEnabled = canPower && hasModes
+        binding.btnAiSpeedEco.isEnabled = binding.btnAiSpeedFast.isEnabled
         updatingAiSwitch = true
         binding.switchAiMaster.isChecked = aiEnabled
         updatingAiSwitch = false
@@ -894,16 +902,11 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
         val activeBg = ColorStateList.valueOf(Color.parseColor("#2F81F7"))
         val inactiveBg = ColorStateList.valueOf(Color.parseColor("#1A212E"))
 
-        for ((btn, m) in aiModelButtonPairs() + extraModelButtons) {
-            btn.visibility = if (modelInventory?.containsKey(m) == false) View.GONE else View.VISIBLE
-            val selected = (aiModel == m)
-            btn.backgroundTintList = if (selected) activeBg else inactiveBg
-            btn.setTextColor(if (selected) Color.WHITE else Color.parseColor("#8B949E"))
-        }
-
-        val isClip = aiModel == "clip" && modelInventory?.containsKey("clip") != false
+        val isClip = modelInventory[aiModel]?.task == "open_vocab_search"
         binding.clipFilterSection.visibility = if (isClip) View.VISIBLE else View.GONE
+        val canUseClipPresets = streamClient.supportsAi("clip_presets")
         for ((btn, f) in clipFilterButtonPairs()) {
+            btn.isEnabled = canUseClipPresets
             val selected = (clipFilter == f)
             btn.backgroundTintList = if (selected) activeBg else inactiveBg
             btn.setTextColor(if (selected) Color.WHITE else Color.parseColor("#8B949E"))
@@ -922,13 +925,13 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
             btn.setTextColor(if (sel) Color.WHITE else Color.parseColor("#8B949E"))
         }
 
-        val modelName = aiModelFullName(aiModel)
+        val modelName = modelInventory[aiModel]?.description ?: aiModel
         val speedName = if (fastSel) "Performance" else "Eco"
 
         if (aiEnabled) {
-            binding.tvAiPanelStatus.text = "Active · $modelName · $speedName"
+            binding.tvAiPanelStatus.text = if (hasModes) "Active · $modelName · $speedName" else "Active · $modelName"
             binding.tvAiPanelStatus.setTextColor(Color.parseColor("#30D158"))
-            val shortModel = aiModelShortName(aiModel)
+            val shortModel = modelInventory[aiModel]?.label ?: aiModel
             binding.btnAiMode.text = "AI: $shortModel"
             binding.btnAiMode.setTextColor(Color.parseColor("#30D158"))
         } else {
@@ -937,42 +940,6 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
             binding.btnAiMode.text = "AI: Off"
             binding.btnAiMode.setTextColor(Color.parseColor("#8B949E"))
         }
-    }
-
-    private fun aiModelFullName(model: String): String = when (model) {
-        "yolo11n" -> "YOLO11n · Object detection"
-        "yolo26n" -> "YOLO26n · End-to-end detection"
-        "yolov8n" -> "YOLOv8n · Object detection"
-        "yolov5s" -> "YOLOv5s · Object detection"
-        "seg" -> "Segmentation"
-        "pose" -> "Pose estimation"
-        "hand" -> "Hand landmarks"
-        "face" -> "Face detection"
-        "emotion" -> "Expression recognition"
-        "obb" -> "Oriented boxes"
-        "ocr" -> "Text recognition"
-        "qrcode" -> "QR detection"
-        "marine" -> "Marine classification"
-        "clip" -> "MobileCLIP search"
-        else -> model
-    }
-
-    private fun aiModelShortName(model: String): String = when (model) {
-        "yolo11n" -> "YOLO11"
-        "yolo26n" -> "YOLO26"
-        "yolov8n" -> "YOLOv8"
-        "yolov5s" -> "YOLOv5"
-        "seg" -> "Segmentation"
-        "pose" -> "Pose"
-        "hand" -> "Hand"
-        "face" -> "Face"
-        "emotion" -> "Expression"
-        "obb" -> "Oriented boxes"
-        "ocr" -> "OCR"
-        "qrcode" -> "QR"
-        "marine" -> "Marine"
-        "clip" -> "CLIP"
-        else -> model
     }
 
     private fun syncBoardAiConfig(generation: Int) {
@@ -999,7 +966,7 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
                 if (!aiEnabled) binding.aiOverlay.clear()
                 updateAiUiState()
                 updateExposureStrip()
-                if (aiModel == "clip") syncClipFilterFromBoard()
+                if (modelInventory[aiModel]?.task == "open_vocab_search") syncClipFilterFromBoard()
             } catch (_: Exception) {
             }
         }
@@ -1010,15 +977,20 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
                 applyDeviceControls(caps)
                 HardwareProfiles.fromCapabilities(caps)?.let { applyBitrateProfile(it) }
                 setModelInventory(caps.models)
-                binding.tvRadianCapabilities.text = "${caps.board} · ${caps.sensor} · ${caps.preview} · Radian 1.${caps.minor}"
+                val entries = resources.getQuantityString(R.plurals.camera_model_entries, caps.models.size, caps.models.size)
+                val deviceInfo = listOf(caps.soc, caps.runtime.uppercase(), "Radian 1.${caps.minor}")
+                    .filter { it.isNotBlank() }.joinToString(" · ")
+                binding.tvRadianCapabilities.text = "$deviceInfo\n${caps.preview} · $entries"
                 binding.tvRadianCapabilities.visibility = View.VISIBLE
-                clipController.onConnected(caps.acceptsClipEmbeddings)
+                clipEmbeddingModel = caps.clipEmbeddingModel
+                clipController.onConnected(aiModel == clipEmbeddingModel)
             } else {
                 streamClient.queryAiModels { models, current ->
                     if (generation != connectionGeneration) return@queryAiModels
                     if (current != null && models?.contains(current) == true) aiModel = current
-                    setModelInventory(models?.associateWith { it })
-                    clipController.onConnected(legacyReply && models?.contains("clip") == true)
+                    setModelInventory(models.orEmpty().associateWith(DeviceModel::legacy))
+                    clipEmbeddingModel = "clip".takeIf { legacyReply && models?.contains(it) == true }
+                    clipController.onConnected(aiModel == clipEmbeddingModel)
                 }
             }
         }
@@ -1324,7 +1296,8 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
         modelSelectionPending = false
         binding.tvRadianCapabilities.visibility = View.GONE
         applyDeviceControls(null)
-        setModelInventory(null)
+        clipEmbeddingModel = null
+        setModelInventory(emptyMap())
         val prefs = getSharedPreferences("licheecam_prefs", MODE_PRIVATE)
         val profile = HardwareProfiles.byId(prefs.getString("hardware_id", null))
         val ip = binding.etBoardIp.text.toString().trim().ifEmpty { profile.defaultIp }
@@ -1364,6 +1337,7 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
             binding.tvPlaceholder.visibility = View.GONE
             if (previousStreamState != stats.state && streamClient.isRunning()) {
                 modelSelectionPending = false
+                aiPowerPending = false
                 syncBoardAiConfig(++connectionGeneration)
             }
         }
@@ -1403,8 +1377,9 @@ class CameraActivity : AppCompatActivity(), OpenDiveStreamClient.Listener, Surfa
             binding.aiOverlay.clear()
             return
         }
+        if (result.model != aiModel) return
         binding.aiOverlay.updateDetections(result)
-        val shortModel = aiModelShortName(result.model)
+        val shortModel = result.modelLabel
         val label = String.format(
             Locale.US,
             "AI:%s %.0fms",

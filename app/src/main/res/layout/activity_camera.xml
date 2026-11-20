@@ -890,325 +890,20 @@
                 android:textColor="#8B949E"
                 android:textSize="11sp" />
 
-            <!-- Row 1: 4 Object Detectors -->
-            <LinearLayout
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnChooseAiModel"
+                style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:orientation="horizontal">
+                android:text="Choose model" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnModelYolo11"
-                    android:layout_width="0dp"
-                    android:layout_height="34dp"
-                    android:layout_weight="1"
-                    android:backgroundTint="#1A212E"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:maxLines="1"
-                    android:minWidth="0dp"
-                    android:paddingHorizontal="2dp"
-                    android:text="YOLO11n"
-                    android:textColor="#E6EDF3"
-                    android:textSize="9.5sp"
-                    app:autoSizeMaxTextSize="10sp"
-                    app:autoSizeMinTextSize="7.5sp"
-                    app:autoSizeTextType="uniform"
-                    app:cornerRadius="9dp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnModelYolo26"
-                    android:layout_width="0dp"
-                    android:layout_height="34dp"
-                    android:layout_marginStart="4dp"
-                    android:layout_weight="1"
-                    android:backgroundTint="#1A212E"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:maxLines="1"
-                    android:minWidth="0dp"
-                    android:paddingHorizontal="2dp"
-                    android:text="YOLO26n"
-                    android:textColor="#E6EDF3"
-                    android:textSize="9.5sp"
-                    app:autoSizeMaxTextSize="10sp"
-                    app:autoSizeMinTextSize="7.5sp"
-                    app:autoSizeTextType="uniform"
-                    app:cornerRadius="9dp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnModelYolo8"
-                    android:layout_width="0dp"
-                    android:layout_height="34dp"
-                    android:layout_marginStart="4dp"
-                    android:layout_weight="1"
-                    android:backgroundTint="#1A212E"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:maxLines="1"
-                    android:minWidth="0dp"
-                    android:paddingHorizontal="2dp"
-                    android:text="YOLOv8n"
-                    android:textColor="#E6EDF3"
-                    android:textSize="9.5sp"
-                    app:autoSizeMaxTextSize="10sp"
-                    app:autoSizeMinTextSize="7.5sp"
-                    app:autoSizeTextType="uniform"
-                    app:cornerRadius="9dp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnModelYolo5"
-                    android:layout_width="0dp"
-                    android:layout_height="34dp"
-                    android:layout_marginStart="4dp"
-                    android:layout_weight="1"
-                    android:backgroundTint="#1A212E"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:maxLines="1"
-                    android:minWidth="0dp"
-                    android:paddingHorizontal="2dp"
-                    android:text="YOLOv5s"
-                    android:textColor="#E6EDF3"
-                    android:textSize="9.5sp"
-                    app:autoSizeMaxTextSize="10sp"
-                    app:autoSizeMinTextSize="7.5sp"
-                    app:autoSizeTextType="uniform"
-                    app:cornerRadius="9dp" />
-            </LinearLayout>
-
-            <!-- Row 2: Seg / Pose / Hand -->
-            <LinearLayout
-                android:layout_width="match_parent"
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnModelCatalog"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="5dp"
-                android:orientation="horizontal">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnModelSeg"
-                    android:layout_width="0dp"
-                    android:layout_height="34dp"
-                    android:layout_weight="1"
-                    android:backgroundTint="#1A212E"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:maxLines="1"
-                    android:minWidth="0dp"
-                    android:paddingHorizontal="2dp"
-                    android:text="Segmentation"
-                    android:textColor="#E6EDF3"
-                    android:textSize="9.5sp"
-                    app:autoSizeMaxTextSize="10sp"
-                    app:autoSizeMinTextSize="7.5sp"
-                    app:autoSizeTextType="uniform"
-                    app:cornerRadius="9dp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnModelPose"
-                    android:layout_width="0dp"
-                    android:layout_height="34dp"
-                    android:layout_marginStart="4dp"
-                    android:layout_weight="1"
-                    android:backgroundTint="#1A212E"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:maxLines="1"
-                    android:minWidth="0dp"
-                    android:paddingHorizontal="2dp"
-                    android:text="Pose estimation"
-                    android:textColor="#E6EDF3"
-                    android:textSize="9.5sp"
-                    app:autoSizeMaxTextSize="10sp"
-                    app:autoSizeMinTextSize="7.5sp"
-                    app:autoSizeTextType="uniform"
-                    app:cornerRadius="9dp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnModelHand"
-                    android:layout_width="0dp"
-                    android:layout_height="34dp"
-                    android:layout_marginStart="4dp"
-                    android:layout_weight="1"
-                    android:backgroundTint="#1A212E"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:maxLines="1"
-                    android:minWidth="0dp"
-                    android:paddingHorizontal="2dp"
-                    android:text="Hand landmarks"
-                    android:textColor="#E6EDF3"
-                    android:textSize="9.5sp"
-                    app:autoSizeMaxTextSize="10sp"
-                    app:autoSizeMinTextSize="7.5sp"
-                    app:autoSizeTextType="uniform"
-                    app:cornerRadius="9dp" />
-            </LinearLayout>
-
-            <!-- Row 3: Face / Emotion / OBB -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="5dp"
-                android:orientation="horizontal">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnModelFace"
-                    android:layout_width="0dp"
-                    android:layout_height="34dp"
-                    android:layout_weight="1"
-                    android:backgroundTint="#1A212E"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:maxLines="1"
-                    android:minWidth="0dp"
-                    android:paddingHorizontal="2dp"
-                    android:text="Face detection"
-                    android:textColor="#E6EDF3"
-                    android:textSize="9.5sp"
-                    app:autoSizeMaxTextSize="10sp"
-                    app:autoSizeMinTextSize="7.5sp"
-                    app:autoSizeTextType="uniform"
-                    app:cornerRadius="9dp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnModelEmotion"
-                    android:layout_width="0dp"
-                    android:layout_height="34dp"
-                    android:layout_marginStart="4dp"
-                    android:layout_weight="1"
-                    android:backgroundTint="#1A212E"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:maxLines="1"
-                    android:minWidth="0dp"
-                    android:paddingHorizontal="2dp"
-                    android:text="Expressions"
-                    android:textColor="#E6EDF3"
-                    android:textSize="9.5sp"
-                    app:autoSizeMaxTextSize="10sp"
-                    app:autoSizeMinTextSize="7.5sp"
-                    app:autoSizeTextType="uniform"
-                    app:cornerRadius="9dp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnModelObb"
-                    android:layout_width="0dp"
-                    android:layout_height="34dp"
-                    android:layout_marginStart="4dp"
-                    android:layout_weight="1"
-                    android:backgroundTint="#1A212E"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:maxLines="1"
-                    android:minWidth="0dp"
-                    android:paddingHorizontal="2dp"
-                    android:text="Oriented boxes"
-                    android:textColor="#E6EDF3"
-                    android:textSize="9.5sp"
-                    app:autoSizeMaxTextSize="10sp"
-                    app:autoSizeMinTextSize="7.5sp"
-                    app:autoSizeTextType="uniform"
-                    app:cornerRadius="9dp" />
-            </LinearLayout>
-
-            <!-- Row 4: OCR / QR / Marine -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="5dp"
-                android:orientation="horizontal">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnModelOcr"
-                    android:layout_width="0dp"
-                    android:layout_height="34dp"
-                    android:layout_weight="1"
-                    android:backgroundTint="#1A212E"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:maxLines="1"
-                    android:minWidth="0dp"
-                    android:paddingHorizontal="2dp"
-                    android:text="Text recognition"
-                    android:textColor="#E6EDF3"
-                    android:textSize="9.5sp"
-                    app:autoSizeMaxTextSize="10sp"
-                    app:autoSizeMinTextSize="7.5sp"
-                    app:autoSizeTextType="uniform"
-                    app:cornerRadius="9dp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnModelQrcode"
-                    android:layout_width="0dp"
-                    android:layout_height="34dp"
-                    android:layout_marginStart="4dp"
-                    android:layout_weight="1"
-                    android:backgroundTint="#1A212E"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:maxLines="1"
-                    android:minWidth="0dp"
-                    android:paddingHorizontal="2dp"
-                    android:text="QR detection"
-                    android:textColor="#E6EDF3"
-                    android:textSize="9.5sp"
-                    app:autoSizeMaxTextSize="10sp"
-                    app:autoSizeMinTextSize="7.5sp"
-                    app:autoSizeTextType="uniform"
-                    app:cornerRadius="9dp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnModelMarine"
-                    android:layout_width="0dp"
-                    android:layout_height="34dp"
-                    android:layout_marginStart="4dp"
-                    android:layout_weight="1"
-                    android:backgroundTint="#1A212E"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:maxLines="1"
-                    android:minWidth="0dp"
-                    android:paddingHorizontal="2dp"
-                    android:text="Marine classification"
-                    android:textColor="#E6EDF3"
-                    android:textSize="9.5sp"
-                    app:autoSizeMaxTextSize="10sp"
-                    app:autoSizeMinTextSize="7.5sp"
-                    app:autoSizeTextType="uniform"
-                    app:cornerRadius="9dp" />
-            </LinearLayout>
-
-            <!-- Row 5: Open-Vocabulary Zero-Shot CLIP -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="5dp"
-                android:orientation="horizontal">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnModelClip"
-                    android:layout_width="match_parent"
-                    android:layout_height="34dp"
-                    android:backgroundTint="#1A212E"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:maxLines="1"
-                    android:minWidth="0dp"
-                    android:paddingHorizontal="6dp"
-                    android:text="Scene search (CLIP)"
-                    android:textColor="#E6EDF3"
-                    android:textSize="10sp"
-                    app:autoSizeMaxTextSize="10.5sp"
-                    app:autoSizeMinTextSize="8sp"
-                    app:autoSizeTextType="uniform"
-                    app:cornerRadius="9dp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/layoutExtraAiModels"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical" />
+                android:text="Model catalog"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/tvRadianCapabilities"
@@ -1327,6 +1022,7 @@
 
             <!-- Section 2: Speed / Power Mode -->
             <TextView
+                android:id="@+id/tvAiPerformance"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
@@ -1335,6 +1031,7 @@
                 android:textSize="11sp" />
 
             <LinearLayout
+                android:id="@+id/layoutAiPerformance"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
